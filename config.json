@@ -110,7 +110,8 @@
     },
     "d2": {
       "study_period_end_ids": ["P4TA"],
-      "text_described_drop": {"no_P1TA": ["P1TA"]}
+      "text_described_drop": {"no_P1TA": ["P1TA"]},
+      "recount_as_unresolved": {"P1TA_unresolved": ["P1TA"]}
     }
   }
 }

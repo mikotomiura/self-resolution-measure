@@ -198,8 +198,8 @@ def build(m: dict) -> list[tuple[str, str]]:
     put("d2/streamerhours", f"{ro['streamer_minutes_table4'] / 60:.2f}")
     put("d2/streamerhoursstated", ro["streamer_hours_stated"])
 
-    post_results(m, put, unit_results)
     claims(m, put)
+    post_results(m, put, unit_results)
 
     keys = [k for k, _ in out]
     if len(keys) != len(set(keys)):
@@ -273,6 +273,41 @@ def post_results(m: dict, put, unit_results) -> None:
             put(f"post/d2/{mkey}/tw/{short}", pct(tw[mk]))
     for name, r in d2p["text_drop"].items():
         unit_results(f"post/d2/textdrop/{name.replace('_', '')}", r)
+    for name, cells in d2p["recount"].items():
+        for mode, mkey in D2_MODES.items():
+            unit_results(f"post/d2/{name.replace('_', '')}/{mkey}", cells[mode])
+    post_claims(m)
+
+
+def post_claims(m: dict) -> None:
+    """Qualitative statements of the text about the post-review analyses, on printed values."""
+    d1r = m["d1"]["results"]["strict|DF1"]
+    d1p, d2p = m["post_review"]["d1"], m["post_review"]["d2"]
+    ne = shown(d1r["point"]["numerator_effect"])
+    boot = [shown(x) for x in d1r["cluster_bootstrap"]["intervals"]["numerator_effect"]]
+    cr = [shown(x) for x in d1p["cr2_bm"]["strict|DF1"]["numerator_effect"]["interval"]]
+    if not (cr[0] <= boot[0] and cr[1] >= boot[1]):
+        fail("the D1 CR2 interval is wider than the bootstrap interval")
+    if not shown(d1p["censoring"]["no_DF3"]["strict|DF1"]["point"]["numerator_effect"]) < ne / 2:
+        fail("most of the D1 difference rests on DF3 (removing DF3 leaves less than half)")
+    by_code = d1r["unresolved_no_consult_by_code"]   # "most end with DF3" is checked in claims()
+    if by_code.get("DF3", 0) != d1p["df3_position"]["df3_unconsulted_strict"]:
+        fail("the unconsulted DF3 episodes are the DF3 part of the unresolved, unconsulted ones")
+    if not shown(d1p["recount"]["DF3_as_resolved"]["strict|DF1"]["point"]["numerator_effect"]) < ne:
+        fail("counting DF3 as resolved lowers the D1 difference")
+    for mode in ("table5", "table5_plus_text"):
+        if not shown(d2p["cr2_bm"][mode]["numerator_effect"]["interval"][0]) < 0:
+            fail("both D2 CR2 intervals reach below 0")
+    d2r = m["d2"]["results"]
+    flip = d2p["recount"]["P1TA_unresolved"]
+    if not shown(flip["table5"]["point"]["numerator_effect"]) > shown(d2r["table5"]["point"]["numerator_effect"]):
+        fail("counting P1TA as unresolved raises the table-only D2 value")
+    if shown(flip["table5_plus_text"]["point"]["numerator_effect"]) != shown(
+            d2r["table5_plus_text"]["point"]["numerator_effect"]):
+        fail("counting P1TA as unresolved leaves the table+text D2 value unchanged")
+    if shown(d2p["text_drop"]["no_P1TA"]["point"]["numerator_effect"]) != shown(
+            d2r["table5_plus_text"]["point"]["numerator_effect"]):
+        fail("not counting P1TA as consulted leaves the table+text D2 value unchanged")
 
 
 def claims(m: dict, put) -> None:
@@ -531,6 +566,25 @@ def selftest(m: dict) -> int:
     expect_stop("committed figure reproduced without issue-tracker activities",
                 lambda mm: mm["d1"]["reproduce_emse2023"]["strict"]["rows"][3].__setitem__("match", True),
                 "only with issue-tracker activities")
+    print("Post-review statements")
+    expect_stop("CR2 interval narrower than the bootstrap interval",
+                setp(["post_review", "d1", "cr2_bm", "strict|DF1", "numerator_effect", "interval"], [0.08, 0.14]),
+                "wider than the bootstrap")
+    expect_stop("removing DF3 leaves most of the difference",
+                setp(["post_review", "d1", "censoring", "no_DF3", "strict|DF1", "point", "numerator_effect"], 0.09),
+                "rests on DF3")
+    expect_stop("counting DF3 as resolved does not lower the difference",
+                setp(["post_review", "d1", "recount", "DF3_as_resolved", "strict|DF1", "point", "numerator_effect"],
+                     0.2), "lowers the D1 difference")
+    expect_stop("a D2 CR2 interval above 0",
+                setp(["post_review", "d2", "cr2_bm", "table5", "numerator_effect", "interval"], [0.01, 0.3]),
+                "reach below 0")
+    expect_stop("P1TA recount changes the table+text value",
+                setp(["post_review", "d2", "recount", "P1TA_unresolved", "table5_plus_text", "point",
+                      "numerator_effect"], 0.2), "table+text D2 value unchanged")
+    expect_stop("no post_review section",
+                lambda mm: mm.pop("post_review"), "no post_review section")
+
     print(f"make_results selftest: {'OK' if not failures else str(len(failures)) + ' FAILED'}")
     return 1 if failures else 0
 

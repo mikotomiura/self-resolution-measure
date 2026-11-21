@@ -134,6 +134,14 @@ def d2_post(cfg: dict, seed: str, rows: list[dict], text_ids: set[str]) -> dict:
         out["cr2_bm"][mode] = cr2_bm(units, boot["level"])
         out["time_weighted"][mode] = _weighted(
             [(u, float(r["task_time_min"])) for u, r in zip(units, rows)])
+    # A task that the paper marks resolved although the defect turned out to be fixed already
+    # (P1TA), counted as unresolved instead.
+    for name, ids in spec["recount_as_unresolved"].items():
+        flipped = [dict(r, resolved="N") if r["task_id"] in set(ids) else r for r in rows]
+        for mode in d2.CONSULT_MODES:
+            out.setdefault("recount", {}).setdefault(name, {})[mode] = summarise(
+                d2.to_units(flipped, mode, text_ids), boot["replicates"],
+                f"{seed}:post:d2:{name}:{mode}", boot["level"])
     for name, drop in spec["text_described_drop"].items():
         out["text_drop"][name] = summarise(
             d2.to_units(rows, "table5_plus_text", text_ids - set(drop)), boot["replicates"],
