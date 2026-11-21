@@ -101,5 +101,16 @@
     "report_only": {
       "streamer_hours": {"value": 3.1, "_source": "Sec. 4: 'five streamers (S1-S5) who worked on six debugging tasks over 3.1 hours' (compared with the Table 4 sum; not a gate)"}
     }
+  },
+  "post_review_additions": {
+    "_comment": "Added in 2026-11, after the results above were published, in response to a pre-submission review. Not part of the definitions above; reported under results 'post_review' and logged in NOTES.md, Deviations 8. analyze.py refuses to write results if any field outside 'post_review' differs from the submitted version.",
+    "d1": {
+      "exclude_end_codes": {"no_DF3": ["DF3"], "no_DF3_DF5": ["DF3", "DF5"]},
+      "recount_as_resolved": {"DF3_as_resolved": ["DF3"]}
+    },
+    "d2": {
+      "study_period_end_ids": ["P4TA"],
+      "text_described_drop": {"no_P1TA": ["P1TA"]}
+    }
   }
 }

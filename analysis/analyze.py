@@ -22,11 +22,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import d1  # noqa: E402
 import d2  # noqa: E402
+import post_review  # noqa: E402
 from stats import (Unit, counts, measures_from_counts, cluster_bootstrap,  # noqa: E402
                    bootstrap_draws, summarise, MEASURES, INTERVAL)
 
 ROOT = Path(__file__).resolve().parent.parent
 RESOLVED_SETS = {"DF1": ("DF1",), "DF1+DF2": ("DF1", "DF2")}
+
+# The submitted version (tag submission-2026-09-29). Analyses added later live under
+# config 'post_review_additions' and results 'post_review'; everything else must stay as it was.
+# FROZEN_CONFIG_SHA256: config.json without '_comment' and 'post_review_additions', serialised
+# by frozen_config_digest(). SUBMITTED_METRICS_SHA256: results/metrics.json of that tag.
+FROZEN_CONFIG_SHA256 = "36f925963a6f6c1ec0433d51bcfae1fc8aaf71e708ec0b1e0f34795131a77986"
+SUBMITTED_METRICS_SHA256 = "f13cd9e462f3fe1bd879be814d0e9ce82c8d3b1dcae3d13eefb28b2efff7b8fe"
+POST_KEY = "post_review"
+
+
+def frozen_config_digest(cfg: dict) -> str:
+    frozen = {k: v for k, v in cfg.items() if k not in ("_comment", "post_review_additions")}
+    return hashlib.sha256(json.dumps(frozen, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def metrics_text(metrics: dict) -> str:
+    return json.dumps(metrics, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def submitted_fields_unchanged(metrics: dict) -> bool:
+    """True if the metrics without the post-review key are byte-identical to the submitted file."""
+    frozen = {k: v for k, v in metrics.items() if k != POST_KEY}
+    return hashlib.sha256(metrics_text(frozen).encode("utf-8")).hexdigest() == SUBMITTED_METRICS_SHA256
 
 
 def load_config() -> tuple[dict, str]:
@@ -57,6 +81,8 @@ def check_config(cfg: dict) -> list[str]:
         problems.append("d2 resolved rule differs from config")
     if set(cfg["measures"]) != set(MEASURES):
         problems.append("measure names differ from config")
+    if frozen_config_digest(cfg) != FROZEN_CONFIG_SHA256:
+        problems.append("the frozen part of config.json differs from the submitted version")
     return problems
 
 
@@ -165,6 +191,18 @@ def run_d2(cfg: dict, seed: str) -> tuple[dict, list[dict], list[str]]:
         "developers": len({r["developer_id"] for r in rows_a}),
     }
     return out, checks, []
+
+
+def run_post(cfg: dict, seed: str, sessions: list) -> dict:
+    """Analyses added after the submitted version (post_review.py). Called only after the gates."""
+    c2 = cfg["d2"]
+    rows = d2.read_rows(ROOT / c2["transcriptions"][0])
+    text_ids = {r["task_id"] for r in d2.read_text_external_rows(ROOT / c2["text_external"])}
+    return {
+        "_note": cfg["post_review_additions"]["_comment"],
+        "d1": post_review.d1_post(cfg, seed, d1.build_episodes(sessions), RESOLVED_SETS),
+        "d2": post_review.d2_post(cfg, seed, rows, text_ids),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -341,6 +379,53 @@ def selftest(cfg: dict, seed: str, sessions: list) -> int:
     und = cluster_bootstrap(none_resolved, 400, "n")["undefined_replicates"]
     expect("undefined R1 is dropped for R1 only", und["R1"] > 0 and und["R0"] == 0, str(und))
 
+    print("Post-review additions (NOTES.md, Deviations 8)")
+    expect("frozen part of config.json matches the submitted version",
+           frozen_config_digest(cfg) == FROZEN_CONFIG_SHA256)
+    changed = copy.deepcopy(cfg)
+    changed["bootstrap"]["replicates"] += 1
+    expect("broken: a changed frozen config field is detected", frozen_config_digest(changed) != FROZEN_CONFIG_SHA256)
+    moved = copy.deepcopy(cfg)
+    moved["post_review_additions"]["d2"]["study_period_end_ids"] = ["S3TA"]
+    moved["_comment"] = "changed"
+    expect("post-review section and _comment are outside the frozen digest",
+           frozen_config_digest(moved) == FROZEN_CONFIG_SHA256)
+    expect("broken: results with a changed submitted field are refused",
+           not submitted_fields_unchanged({"seed": seed, "d1": {}}))
+    # Synthetic: 60 resolved/unconsulted, 10 resolved/consulted, 20 unresolved/unconsulted,
+    # 10 unresolved/consulted; every unresolved episode ends with DF3.
+    syn_cfg = copy.deepcopy(cfg)
+    syn_cfg["bootstrap"]["replicates"] = 50
+    eps = d1.build_episodes(synthetic_sessions(60, 10, 20, 10))
+    post = post_review.d1_post(syn_cfg, "t", eps, RESOLVED_SETS)
+    drop = post["censoring"]["no_DF3"]["strict|DF1"]["point"]
+    expect("positive: dropping DF3 leaves only resolved episodes (numerator effect 0, R0 = 60/70)",
+           drop["numerator_effect"] == 0 and abs(drop["R0"] - 60 / 70) < 1e-12, str(drop["R0"]))
+    rec = post["recount"]["DF3_as_resolved"]["strict|DF1"]["point"]
+    expect("positive: counting DF3 as resolved gives R0' = R0 = 0.80",
+           abs(rec["R0_prime"] - 0.80) < 1e-12 and abs(rec["R0"] - 0.80) < 1e-12, str(rec["R0_prime"]))
+    cl = post["clusters"]["strict|DF1"]
+    expect("positive: cluster profile counts every numerator unit once",
+           sum(r[1] for r in cl["units_and_numerator_units_per_cluster"]) == 20
+           and sum(r[0] for r in cl["units_and_numerator_units_per_cluster"]) == 100, str(cl["k"]))
+    tw = post["time_weighted"]["strict|DF1"]
+    # Every synthetic episode lasts 30 s except the merged one (two 30 s blocks), which is
+    # resolved and unconsulted: R0' = (59 * 30 + 60) / (99 * 30 + 60).
+    expect("positive: time-weighted R0' follows the episode durations",
+           abs(tw["R0_prime"] - (59 * 30 + 60) / (99 * 30 + 60)) < 1e-12, str(tw["R0_prime"]))
+    tq = [post_review.t_quantile(0.975, 10), post_review.t_quantile(0.975, 1), post_review.t_quantile(0.975, 30)]
+    expect("t quantiles match tables (2.228139, 12.706205, 2.042272)",
+           all(abs(a - b) < 1e-5 for a, b in zip(tq, (2.228139, 12.706205, 2.042272))), str(tq))
+    vals = [1.0] * 7 + [0.0] * 13
+    single = post_review.cr2_bm_mean(vals, [f"c{i}" for i in range(20)])
+    s2 = sum((v - 0.35) ** 2 for v in vals) / 19
+    expect("positive: CR2-BM with clusters of size 1 -> df = N - 1 and se = s / sqrt(N)",
+           abs(single["df"] - 19) < 1e-9 and abs(single["se"] - math.sqrt(s2 / 20)) < 1e-12,
+           f"df={single['df']:.6f}")
+    uneven = post_review.cr2_bm_mean(vals, ["a"] * 14 + ["b", "c", "d", "e", "f", "g"])
+    expect("positive: one dominant cluster lowers the Bell-McCaffrey df below K - 1",
+           uneven["df"] < 6, f"df={uneven['df']:.3f}")
+
     print(f"selftest: {'OK' if not failures else str(len(failures)) + ' FAILED'}")
     return 1 if failures else 0
 
@@ -430,7 +515,48 @@ def write_report(path: Path, m: dict) -> None:
     L += [f"Report only: Table 4 streamer tasks sum to {ro['streamer_minutes_table4']} min "
           f"({ro['streamer_minutes_table4'] / 60:.2f} h) against {ro['streamer_hours_stated']} h stated in Sec. 4; "
           f"all tasks sum to {ro['total_minutes_table4']} min ({ro['total_minutes_table4'] / 60:.2f} h).", ""]
+    if POST_KEY in m:
+        L += post_report_lines(m[POST_KEY])
     path.write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
+
+
+def post_report_lines(p: dict) -> list[str]:
+    L = ["## Added after the submitted version (NOTES.md, Deviations 8)", "",
+         "Not part of the frozen analysis. Every field above is unchanged from the submitted version.", "",
+         "### D1: endings treated as censored, and DF3 counted as resolved", ""]
+    for name, res in list(p["d1"]["censoring"].items()) + list(p["d1"]["recount"].items()):
+        L += [f"`{name}`", ""] + result_rows(res) + [""]
+    pos = p["d1"]["df3_position"]
+    L += [f"DF3 episodes: {pos['df3_episodes']} ({pos['last_in_session']} are the last debugging episode of "
+          f"their session; {pos['sessions_with_df3']} sessions, {pos['developers_with_df3']} developers). "
+          f"Unconsulted under `strict`: {pos['df3_unconsulted_strict']} "
+          f"({pos['df3_unconsulted_strict_last_in_session']} last in session).", ""]
+    for ds in ("d1", "d2"):
+        L += [f"### {ds.upper()}: developers and supplementary CR2 / Bell-McCaffrey intervals", "",
+              "| definition | K | k | units and numerator units per developer | numerator effect CR2-BM 95% (df) "
+              "| R0′ CR2-BM 95% | R0 CR2-BM 95% |", "|---|---|---|---|---|---|---|"]
+        for cell, cl in p[ds]["clusters"].items():
+            cb = p[ds]["cr2_bm"][cell]
+            L.append(f"| {cell} | {cl['K']} | {cl['k']} | "
+                     + " ".join(f"{a}/{b}" for a, b in cl["units_and_numerator_units_per_cluster"])
+                     + f" | {ci(cb['numerator_effect']['interval'])} ({cb['numerator_effect']['df']:.2f}) "
+                     f"| {ci(cb['R0_prime']['interval'])} | {ci(cb['R0']['interval'])} |")
+        L += ["", f"### {ds.upper()}: weighted by duration", "",
+              "| definition | R0 | R0′ | R1 | numerator effect | median duration by cell (rf, rc, uf, uc) |",
+              "|---|---|---|---|---|---|"]
+        for cell, tw in p[ds]["time_weighted"].items():
+            md = tw["median_by_cell"]
+            L.append(f"| {cell} | {pct(tw['R0'])} | {pct(tw['R0_prime'])} | {pct(tw['R1'])} "
+                     f"| {pct(tw['numerator_effect'])} | "
+                     + ", ".join("n/a" if md[k] is None else f"{md[k]:g}" for k in
+                                 ("resolved_no_consult", "resolved_consult", "unresolved_no_consult",
+                                  "unresolved_consult")) + " |")
+        L.append("")
+    L += ["### D2: the study-period ending treated as censored, and P1TA not counted as consulted", ""]
+    L += result_rows(p["d2"]["censoring"]["no_study_period_end"]) + [""]
+    L += result_rows({f"table5_plus_text, {k}": v for k, v in p["d2"]["text_drop"].items()}) + [""]
+    L += ["Durations: D1 in seconds, D2 in minutes (Table 4).", ""]
+    return L
 
 
 def main() -> int:
@@ -464,10 +590,13 @@ def main() -> int:
 
     metrics = clean({"seed": seed, "bootstrap": cfg["bootstrap"], "d1_gate_v1": d1_checks,
                      "d2_gate": d2_checks, "d1": d1_out, "d2": d2_out})
+    if not submitted_fields_unchanged(metrics):
+        print("a field of the submitted results changed; no results written (see NOTES.md, Deviations 8)")
+        return 1
+    metrics[POST_KEY] = clean(run_post(cfg, seed, sessions))
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
-    (out / "metrics.json").write_text(json.dumps(metrics, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
-                                      encoding="utf-8", newline="\n")
+    (out / "metrics.json").write_text(metrics_text(metrics), encoding="utf-8", newline="\n")
     write_report(out / "report.md", metrics)
     print(f"wrote {out / 'metrics.json'} and {out / 'report.md'}")
     return 0

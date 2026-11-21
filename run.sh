@@ -102,7 +102,8 @@ echo "Step 5: provenance"
 {
   echo "rowdata_sha256=$ROWDATA_SHA256"
   for f in config.json SEED run.sh "$D2_DIR/transcription_a.csv" "$D2_DIR/transcription_b.csv" \
-           "$D2_DIR/text_external.csv" analysis/analyze.py analysis/d1.py analysis/d2.py analysis/stats.py; do
+           "$D2_DIR/text_external.csv" analysis/analyze.py analysis/d1.py analysis/d2.py analysis/stats.py \
+           analysis/post_review.py; do
     h="$(sha256_of "$f")"
     [ -n "$h" ] || { echo "cannot hash $f" >&2; exit 1; }
     echo "$f=$h"
