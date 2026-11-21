@@ -198,12 +198,81 @@ def build(m: dict) -> list[tuple[str, str]]:
     put("d2/streamerhours", f"{ro['streamer_minutes_table4'] / 60:.2f}")
     put("d2/streamerhoursstated", ro["streamer_hours_stated"])
 
+    post_results(m, put, unit_results)
     claims(m, put)
 
     keys = [k for k, _ in out]
     if len(keys) != len(set(keys)):
         raise SystemExit("duplicate keys")
     return out
+
+
+POST_D1_NAMES = {"no_DF3": "noDFthree", "no_DF3_DF5": "noDFthreefive", "DF3_as_resolved": "DFthreeres"}
+
+
+def post_results(m: dict, put, unit_results) -> None:
+    """Numbers of the analyses added after the submitted version (results key post_review).
+
+    Keys start with post/ so that the text can never mix them up with the frozen analysis.
+    """
+    p = m.get("post_review")
+    if p is None:
+        raise SystemExit("results/metrics.json has no post_review section")
+    d1p, d2p = p["d1"], p["d2"]
+    for group in ("censoring", "recount"):
+        for name, cells in d1p[group].items():
+            for mode, mkey in D1_MODES.items():
+                for res, rkey in D1_RES.items():
+                    r = cells[f"{mode}|{res}"]
+                    pre = f"post/d1/{POST_D1_NAMES[name]}/{mkey}/{rkey}"
+                    if r["counts"]["n"] == r["counts"]["resolved"]:
+                        # No unresolved episode is left (e.g. DF1 or DF2 resolved, DF3 and DF5
+                        # removed): the shares among unresolved units are undefined.
+                        put(pre + "/n", r["counts"]["n"])
+                        put(pre + "/ne", pct(r["point"]["numerator_effect"]))
+                        put(pre + "/allresolved", "all")
+                        continue
+                    unit_results(pre, r)
+    for mode, mkey in D1_MODES.items():
+        for res, rkey in D1_RES.items():
+            cell = f"{mode}|{res}"
+            pre = f"post/d1/{mkey}/{rkey}"
+            cl = d1p["clusters"][cell]
+            put(pre + "/k", cl["k"])
+            put(pre + "/K", cl["K"])
+            put(pre + "/perdev", ", ".join(f"{b}/{a}" for a, b in cl["units_and_numerator_units_per_cluster"]))
+            put(pre + "/maxdev", pct(cl["max_share_of_numerator_units_in_one_cluster"]))
+            for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("numerator_effect", "ne")):
+                cb = d1p["cr2_bm"][cell][mk]
+                put(f"{pre}/cr/{short}/lo", pct(cb["interval"][0]))
+                put(f"{pre}/cr/{short}/hi", pct(cb["interval"][1]))
+                put(f"{pre}/cr/{short}/df", f"{number(cb['df']):.1f}")
+            tw = d1p["time_weighted"][cell]
+            for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("R1", "R1"), ("numerator_effect", "ne")):
+                put(f"{pre}/tw/{short}", pct(tw[mk]))
+            for k, short in (("resolved_no_consult", "rf"), ("resolved_consult", "rc"),
+                             ("unresolved_no_consult", "uf"), ("unresolved_consult", "uc")):
+                put(f"{pre}/tw/med/{short}", f"{number(tw['median_by_cell'][k]):g}")
+    pos = d1p["df3_position"]
+    for k, short in (("df3_episodes", "n"), ("last_in_session", "last"), ("df3_unconsulted_strict", "free"),
+                     ("df3_unconsulted_strict_last_in_session", "freelast"),
+                     ("sessions_with_df3", "sessions"), ("developers_with_df3", "developers")):
+        put(f"post/d1/dfthree/{short}", pos[k])
+    for mode, mkey in D2_MODES.items():
+        unit_results(f"post/d2/nostudyend/{mkey}", d2p["censoring"]["no_study_period_end"][mode])
+        cl = d2p["clusters"][mode]
+        put(f"post/d2/{mkey}/k", cl["k"])
+        put(f"post/d2/{mkey}/K", cl["K"])
+        for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("numerator_effect", "ne")):
+            cb = d2p["cr2_bm"][mode][mk]
+            put(f"post/d2/{mkey}/cr/{short}/lo", pct(cb["interval"][0]))
+            put(f"post/d2/{mkey}/cr/{short}/hi", pct(cb["interval"][1]))
+            put(f"post/d2/{mkey}/cr/{short}/df", f"{number(cb['df']):.1f}")
+        tw = d2p["time_weighted"][mode]
+        for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("R1", "R1"), ("numerator_effect", "ne")):
+            put(f"post/d2/{mkey}/tw/{short}", pct(tw[mk]))
+    for name, r in d2p["text_drop"].items():
+        unit_results(f"post/d2/textdrop/{name.replace('_', '')}", r)
 
 
 def claims(m: dict, put) -> None:
