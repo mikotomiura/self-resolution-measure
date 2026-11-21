@@ -77,12 +77,15 @@ echo "Step 3: determinism (a second run with another hash seed must be byte-iden
 PYTHONHASHSEED=1 "$PY" analysis/analyze.py --out results/.tmp > /dev/null
 cmp results/.new/metrics.json results/.tmp/metrics.json
 cmp results/.new/report.md results/.tmp/report.md
+cmp results/.new/d1_episodes.csv results/.tmp/d1_episodes.csv
 rm -rf results/.tmp
 echo "  ok"
 
 echo "Step 4: compare with the bundled results (works without git)"
 if [ -f results/metrics.json ] && [ -f results/report.md ]; then
-  if cmp -s results/.new/metrics.json results/metrics.json && cmp -s results/.new/report.md results/report.md; then
+  # A missing bundled d1_episodes.csv counts as a difference (cmp fails).
+  if cmp -s results/.new/metrics.json results/metrics.json && cmp -s results/.new/report.md results/report.md \
+     && cmp -s results/.new/d1_episodes.csv results/d1_episodes.csv; then
     echo "  ok (identical to the bundled results)"
   elif [ "${ALLOW_RESULT_CHANGE:-0}" = "1" ]; then
     echo "  CHANGED (allowed by ALLOW_RESULT_CHANGE=1); replacing the bundled results"
@@ -96,6 +99,7 @@ else
 fi
 mv -f results/.new/metrics.json results/metrics.json
 mv -f results/.new/report.md results/report.md
+mv -f results/.new/d1_episodes.csv results/d1_episodes.csv
 rm -rf results/.new
 
 echo "Step 5: provenance"
@@ -103,7 +107,7 @@ echo "Step 5: provenance"
   echo "rowdata_sha256=$ROWDATA_SHA256"
   for f in config.json SEED run.sh "$D2_DIR/transcription_a.csv" "$D2_DIR/transcription_b.csv" \
            "$D2_DIR/text_external.csv" analysis/analyze.py analysis/d1.py analysis/d2.py analysis/stats.py \
-           analysis/post_review.py; do
+           analysis/post_review.py analysis/derived.py; do
     h="$(sha256_of "$f")"
     [ -n "$h" ] || { echo "cannot hash $f" >&2; exit 1; }
     echo "$f=$h"
@@ -111,4 +115,4 @@ echo "Step 5: provenance"
   echo "python=$("$PY" -c 'import platform; print(platform.python_version())')"
 } > results/provenance.txt
 cat results/provenance.txt
-echo "done: results/metrics.json results/report.md results/provenance.txt"
+echo "done: results/metrics.json results/report.md results/d1_episodes.csv results/provenance.txt"

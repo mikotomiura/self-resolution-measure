@@ -1,5 +1,5 @@
 {
-  "_comment": "Analysis definitions frozen BEFORE the main results were computed (see NOTES.md, 'Freeze'). Changing anything here after the freeze is a deviation and must be logged in NOTES.md with the pre-change values.",
+  "_comment": "Analysis definitions, committed before the analysis code produced results/. Most point estimates had already been computed in earlier exploratory work, so the freeze does not show that the primary definitions were chosen blind (see NOTES.md, 'Freeze'). Changing anything here after the freeze is a deviation and must be logged in NOTES.md with the pre-change values.",
   "seed_file": "SEED",
   "bootstrap": {
     "replicates": 10000,

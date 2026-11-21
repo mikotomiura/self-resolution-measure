@@ -53,7 +53,7 @@ cd self-resolution-measure
 bash run.sh
 ```
 
-Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256sum` or `shasum` ([ENV.md](ENV.md)). Outputs: `results/metrics.json` and `results/report.md`.
+Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256sum` or `shasum` ([ENV.md](ENV.md)). Outputs: `results/metrics.json`, `results/report.md` and `results/d1_episodes.csv`.
 
 ### What `run.sh` checks
 
@@ -82,7 +82,7 @@ Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256s
 | [`run.sh`](run.sh) | One-command reproduction and checks |
 | [`analysis/`](analysis) | `d1.py` (episode extraction, gate, reproduction of the journal version's figures), `d2.py` (transcriptions, gate), `stats.py` (measures, Wilson intervals, cluster bootstrap), `analyze.py` (entry point) |
 | [`data/li-coblenz-2026/`](data/li-coblenz-2026) | Transcriptions of the D2 tables and the three quoted sentences used in a sensitivity analysis |
-| [`results/`](results) | `metrics.json`, `report.md`, `provenance.txt` |
+| [`results/`](results) | `metrics.json`, `report.md`, `d1_episodes.csv` (derived D1 episode table; [DATA.md](DATA.md)), `provenance.txt` |
 | [`paper/`](paper) | Manuscript source (`abstract.tex`, `body.tex`, `declarations.tex`, the journal frame `main-jss.tex`, `refs.bib`), generated `results.tex`, and its build |
 | [`NOTES.md`](NOTES.md) | Question, what is not new, the freeze, deviations |
 | [`DATA.md`](DATA.md) | Provenance of every input; hashes and how to obtain D1 |

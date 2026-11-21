@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Outcome-agnostic vs outcome-requiring self-resolution measures on two public datasets.
+"""Unconsulted share vs unaided-resolution share on two public debugging datasets.
 
     python analysis/analyze.py --out results          # gates, then all results
     python analysis/analyze.py --selftest             # do the gates and controls bite?
 
-Definitions: config.json (frozen before results were computed; see NOTES.md).
+Definitions: config.json (committed before this code produced results/; most point estimates
+were known earlier from exploratory work, see NOTES.md, 'Freeze'). The manuscript calls the
+measures U (R0 here), A (R0_prime) and A|R (R1).
 Standard library only.
 """
 
@@ -22,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import d1  # noqa: E402
 import d2  # noqa: E402
+import derived  # noqa: E402
 import post_review  # noqa: E402
 from stats import (Unit, counts, measures_from_counts, cluster_bootstrap,  # noqa: E402
                    bootstrap_draws, summarise, MEASURES, INTERVAL)
@@ -426,6 +429,30 @@ def selftest(cfg: dict, seed: str, sessions: list) -> int:
     expect("positive: one dominant cluster lowers the Bell-McCaffrey df below K - 1",
            uneven["df"] < 6, f"df={uneven['df']:.3f}")
 
+    # Derived episode table (Deviations 9): it must give back the analysis counts, must
+    # notice a corrupted row, and must not carry source identifiers.
+    real = d1.build_episodes(sessions)
+    rows = derived.episode_rows(real)
+    res_real = {f"{m}|{r}": {"counts": counts(d1.to_units(real, m, codes))}
+                for m in d1.CONSULT_MODES for r, codes in RESOLVED_SETS.items()}
+    expect("positive: the derived table recomputes all eight D1 cells",
+           not derived.mismatches(rows, res_real, RESOLVED_SETS))
+    back = derived.from_csv(derived.to_csv(rows))
+    expect("positive: the derived table survives the CSV round trip",
+           not derived.mismatches(back, res_real, RESOLVED_SETS))
+    broken = copy.deepcopy(rows)
+    broken[0]["consulted_strict"] = 1 - broken[0]["consulted_strict"]
+    expect("broken: one flipped consultation flag -> mismatch",
+           bool(derived.mismatches(broken, res_real, RESOLVED_SETS)))
+    broken = copy.deepcopy(rows)
+    broken[0]["end_code"] = "DF3" if broken[0]["end_code"] == "DF1" else "DF1"
+    expect("broken: one changed end code -> mismatch",
+           bool(derived.mismatches(broken, res_real, RESOLVED_SETS)))
+    text = derived.to_csv(rows)
+    leaks = sorted({s[k] for s in sessions for k in ("id", d1.CLUSTER_KEY) if str(s[k]) in text})
+    expect("positive: no session id or repository address of the source appears in the table",
+           not leaks and "http" not in text and "github" not in text.lower(), str(leaks[:3]))
+
     print(f"selftest: {'OK' if not failures else str(len(failures)) + ' FAILED'}")
     return 1 if failures else 0
 
@@ -594,11 +621,22 @@ def main() -> int:
         print("a field of the submitted results changed; no results written (see NOTES.md, Deviations 8)")
         return 1
     metrics[POST_KEY] = clean(run_post(cfg, seed, sessions))
+    # Derived episode table (NOTES.md, Deviations 9): written only if it gives back the
+    # counts of every D1 cell and the number of activities.
+    rows = derived.episode_rows(d1.build_episodes(sessions))
+    bad = derived.mismatches(rows, d1_out["results"], RESOLVED_SETS)
+    n_act = {c["name"]: c["observed"] for c in d1_checks}["debugging activities"]
+    if sum(r["activities"] for r in rows) != n_act:
+        bad.append(f"activities: table {sum(r['activities'] for r in rows)} != {n_act}")
+    if bad:
+        print("derived table disagrees with the analysis; no results written: " + "; ".join(bad))
+        return 1
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
     (out / "metrics.json").write_text(metrics_text(metrics), encoding="utf-8", newline="\n")
     write_report(out / "report.md", metrics)
-    print(f"wrote {out / 'metrics.json'} and {out / 'report.md'}")
+    (out / "d1_episodes.csv").write_text(derived.to_csv(rows), encoding="utf-8", newline="\n")
+    print(f"wrote {out / 'metrics.json'}, {out / 'report.md'} and {out / 'd1_episodes.csv'}")
     return 0
 
 
