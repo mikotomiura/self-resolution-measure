@@ -1,7 +1,7 @@
 """Write paper/results.tex from results/metrics.json. Standard library only.
 
 Every number in the manuscript that comes from the analysis is taken from here as
-\\R{<key>}; an unknown key stops the LaTeX run (see \\R in main.tex). Percentages are
+\\R{<key>}; an unknown key stops the LaTeX run (see \\R in main-jss.tex). Percentages are
 formatted exactly as in results/report.md (one decimal, `f"{100 * x:.1f}"`), so the
 paper and the report cannot disagree by rounding. Qualitative statements in the text
 are checked in claims(); if the metrics no longer support one, nothing is written.

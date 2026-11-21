@@ -66,7 +66,7 @@ Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256s
 
 ### Rebuilding the manuscript
 
-`bash paper/build.sh` fetches the Springer Nature template (checked by SHA-256 and not redistributed), regenerates `paper/results.tex` from `results/metrics.json` and requires it to equal the committed file, and builds `paper/main.pdf` with Tectonic (developed with 0.17.0; it fetches TeX packages over the network on first use). Every analysis number in the text is taken from `results.tex`, and the qualitative statements are checked by `paper/make_results.py` (`--selftest` shows that the checks stop on falsified metrics).
+`bash paper/build.sh` regenerates `paper/results.tex` from `results/metrics.json` and requires it to equal the committed file, and builds `paper/main-jss.pdf` with Tectonic (developed with 0.17.0; it fetches TeX packages, including the Elsevier `elsarticle` class, over the network on first use, and stops if the class or bibliography style is not the version checked). Every analysis number in the text is taken from `results.tex`, and the qualitative statements are checked by `paper/make_results.py` (`--selftest` shows that the checks stop on falsified metrics).
 
 ## Freeze and provenance
 
@@ -83,7 +83,7 @@ Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256s
 | [`analysis/`](analysis) | `d1.py` (episode extraction, gate, reproduction of the journal version's figures), `d2.py` (transcriptions, gate), `stats.py` (measures, Wilson intervals, cluster bootstrap), `analyze.py` (entry point) |
 | [`data/li-coblenz-2026/`](data/li-coblenz-2026) | Transcriptions of the D2 tables and the three quoted sentences used in a sensitivity analysis |
 | [`results/`](results) | `metrics.json`, `report.md`, `provenance.txt` |
-| [`paper/`](paper) | Manuscript source (`main.tex`, `refs.bib`), generated `results.tex`, and its build |
+| [`paper/`](paper) | Manuscript source (`abstract.tex`, `body.tex`, `declarations.tex`, the journal frame `main-jss.tex`, `refs.bib`), generated `results.tex`, and its build |
 | [`NOTES.md`](NOTES.md) | Question, what is not new, the freeze, deviations |
 | [`DATA.md`](DATA.md) | Provenance of every input; hashes and how to obtain D1 |
 | [`ENV.md`](ENV.md) | Environment |
@@ -108,8 +108,7 @@ If you use this package, please cite the archived copy:
 | Part | Licence |
 |---|---|
 | Code: `analysis/`, `run.sh`, `paper/build.sh`, `paper/make_results.py` | Apache License 2.0 ([LICENSE](LICENSE)) |
-| Data derived here (`data/`, `results/`, `paper/results.tex`), `config.json`, the documentation and the manuscript (`paper/main.tex`, `paper/refs.bib`) | CC BY 4.0 ([LICENSE-DATA](LICENSE-DATA)) |
+| Data derived here (`data/`, `results/`, `paper/results.tex`), `config.json`, the documentation and the manuscript (`paper/*.tex` except `results.tex`, `paper/refs.bib`) | CC BY 4.0 ([LICENSE-DATA](LICENSE-DATA)) |
 | Sentences and passages quoted from other works (in `config.json`, `results/`, `data/` and the manuscript) | Their original terms |
-| Springer Nature template files (`sn-jnl.cls`, `sn-basic.bst`) | Not redistributed; `paper/build.sh` downloads the publisher's package and checks its SHA-256 |
 
 Third-party sources keep their own licences and must be attributed: the Alaboudi & LaToza replication packages (CC BY 4.0; not redistributed here) and the Li & Coblenz paper (CC BY 4.0; its tables are transcribed in [`data/li-coblenz-2026/`](data/li-coblenz-2026/README.md)).

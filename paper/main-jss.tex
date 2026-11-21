@@ -1,0 +1,70 @@
+%% Manuscript for the Journal of Systems and Software (Elsevier elsarticle class, single column,
+%% author-year references). Build: bash paper/build.sh. Every number that comes from the analysis
+%% is written as \R{<key>} and defined in results.tex, which build.sh regenerates from
+%% ../results/metrics.json and compares byte for byte.
+%%
+%% The text is kept in journal-neutral files so that the frame can be changed without touching it:
+%%   abstract.tex      the abstract (a single paragraph)
+%%   body.tex          Sections 1 to the conclusion
+%%   declarations.tex  the statements before the reference list (headed by \declhead)
+
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+\usepackage[a4paper,margin=25mm]{geometry}% wide enough for the tables without changing them
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{mathrsfs}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{booktabs}%
+\usepackage{xurl}% long URLs in the reference list may break at any character
+\usepackage[hidelinks]{hyperref}% \texorpdfstring in section titles; the Springer class loaded it too
+
+\input{results}
+\newcommand{\R}[1]{\ifcsname r@#1\endcsname\csname r@#1\endcsname\else\errmessage{results.tex: unknown key #1}\fi}
+\newcommand{\CI}[1]{[\R{#1/lo}, \R{#1/hi}]}
+\newcommand{\WCI}[1]{[\R{#1/wlo}, \R{#1/whi}]}
+\newcommand{\repok}{\ensuremath{\checkmark}}
+\newcommand{\repno}{\ensuremath{\times}}
+\newcommand{\Rz}{\ensuremath{R_0}}
+\newcommand{\Rzp}{\ensuremath{R_0'}}
+\newcommand{\Ro}{\ensuremath{R_1}}
+\newcommand{\pp}{\,pp}
+% Frame-specific markup used by the journal-neutral files.
+\providecommand{\botrule}{\bottomrule}
+\newcommand{\declhead}[1]{\paragraph*{#1}}
+
+\journal{Journal of Systems and Software}
+
+\raggedbottom
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{When ``no help'' is not ``solved'': outcome-agnostic self-resolution measures in two public debugging datasets}
+
+\author{Mikoto Miura\corref{cor1}}
+\ead{mmiura.network@gmail.com}
+\cortext[cor1]{Corresponding author. ORCID: \url{https://orcid.org/0009-0000-4196-0508}}
+\affiliation{city={Hiroshima}, country={Japan}}
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\begin{keyword}
+Debugging \sep Help seeking \sep Measurement \sep Construct validity \sep Reanalysis \sep Reproducibility
+\end{keyword}
+
+\end{frontmatter}
+
+\input{body}
+
+\input{declarations}
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{refs}
+
+\end{document}
