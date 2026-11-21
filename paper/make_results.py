@@ -293,6 +293,13 @@ def post_claims(m: dict) -> None:
     by_code = d1r["unresolved_no_consult_by_code"]   # "most end with DF3" is checked in claims()
     if by_code.get("DF3", 0) != d1p["df3_position"]["df3_unconsulted_strict"]:
         fail("the unconsulted DF3 episodes are the DF3 part of the unresolved, unconsulted ones")
+    tw = d1p["time_weighted"]["strict|DF1"]
+    med = tw["median_by_cell"]
+    if not (med["unresolved_no_consult"] > med["resolved_no_consult"]
+            and med["unresolved_consult"] > med["resolved_consult"]):
+        fail("unresolved D1 episodes were longer (median) than resolved ones, with and without consultation")
+    if not shown(tw["numerator_effect"]) > ne:
+        fail("the time-weighted D1 difference is larger than the count-based one")
     if not shown(d1p["recount"]["DF3_as_resolved"]["strict|DF1"]["point"]["numerator_effect"]) < ne:
         fail("counting DF3 as resolved lowers the D1 difference")
     for mode in ("table5", "table5_plus_text"):
