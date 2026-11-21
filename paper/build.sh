@@ -4,8 +4,9 @@
 # on first use). Stops (exit != 0) if make_results.py's self-test fails, if a qualitative
 # statement checked in make_results.py no longer holds, if paper/results.tex is stale with
 # respect to results/metrics.json, if LaTeX reports an undefined citation or reference, if the
-# class or bibliography style is not the version the manuscript was checked with, or if the
-# PDF reaches the journal's page limit.
+# class or bibliography style is not the version the manuscript was checked with, if the
+# PDF reaches the journal's page limit, or if check_frontmatter.py finds the abstract,
+# keywords, highlights or declarations out of the journal's rules, or forbidden wording.
 #
 #   bash paper/build.sh                  # check results.tex, build
 #   UPDATE_RESULTS=1 bash paper/build.sh # rewrite results.tex after an intended change of results/
@@ -44,7 +45,11 @@ else
   exit 1
 fi
 
-echo "Step 2: LaTeX"
+echo "Step 2: front matter and wording (abstract, keywords, highlights, declarations)"
+"$PY" check_frontmatter.py --selftest > frontmatter-selftest.log 2>&1 || { cat frontmatter-selftest.log >&2; exit 1; }
+"$PY" check_frontmatter.py || exit 1
+
+echo "Step 3: LaTeX"
 TEC="${TECTONIC:-$(command -v tectonic || true)}"
 [ -n "$TEC" ] || { echo "tectonic not found (set TECTONIC=/path/to/tectonic)" >&2; exit 1; }
 "$TEC" --version > build.log 2>&1 || { echo "cannot run $TEC --version" >&2; cat build.log >&2; exit 1; }

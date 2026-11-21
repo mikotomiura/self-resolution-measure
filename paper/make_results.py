@@ -340,6 +340,17 @@ def claims(m: dict, put) -> None:
     put("all/ce/max", pct(ce[-1]))   # closest to zero
     put("all/ce/min", pct(ce[0]))    # furthest from zero
     put("all/cells", len(cells))
+    # The abstract says that restricting to resolved episodes *raised* the D1 measure (A|R > U)
+    # and prints the size without a sign; the sign is the check above (every point estimate
+    # of the conditioning difference U - A|R is negative).
+    put("d1/strict/DF1/ceabs", pct(-point(d1["strict|DF1"], "conditioning_effect")))
+    # The same range per dataset (the two datasets differ in unit and meaning; RQ2 reports
+    # them separately).
+    for ds, group in (("d1", d1), ("d2", d2)):
+        ce_ds = sorted(point(r, "conditioning_effect") for r in group.values())
+        put(f"{ds}/ce/max", pct(ce_ds[-1]))
+        put(f"{ds}/ce/min", pct(ce_ds[0]))
+        put(f"{ds}/ce/cells", len(ce_ds))
     # Denominator-only effect: printed interval entirely below 0.
     if not all(shown(ivl(r, "denominator_only_effect")[1]) < 0 for r in cells):
         fail("every denominator-only-effect interval lies below 0")
@@ -429,6 +440,25 @@ def claims(m: dict, put) -> None:
     if any(ok[mm][item] for mm in ok for item in ("activities", "episodes_with_consult", "long_with_consult")):
         fail("activities, episodes consulted and long episodes consulted are reproduced under no rule")
     put("emse/items", next(iter(rep.values()))["items"])
+    # Arithmetic between the reported figures (RQ4): with the preprint's committed and fresh
+    # counts (the shared coding gives the same), "all committed" and the reported fresh share
+    # do not add up to the reported overall share. Reported values, not our coding.
+    reported = {r["item"]: r["reported"] for r in rep["strict"]["rows"]}
+    gate = {c["name"]: c["observed"] for c in m["d1_gate_v1"]}
+    n_com, n_fre = gate["committed-defect episodes"], gate["fresh-defect episodes"]
+    if number(reported["committed_with_consult"]) != 1.0:
+        fail("the journal version reports consultation in all committed episodes")
+    fresh_pct = round(100 * number(reported["fresh_with_consult"]))
+    fits = [k for k in range(n_fre + 1) if round(100 * k / n_fre) == fresh_pct]
+    if len(fits) != 1:
+        fail(f"the reported fresh share identifies one count of fresh episodes, got {fits}")
+    total = n_com + fits[0]
+    n_all = n_com + n_fre
+    if round(100 * total / n_all) == round(100 * number(reported["episodes_with_consult"])):
+        fail("the reported committed and fresh shares do not add up to the reported overall share")
+    put("emse/arith/fresh", fits[0])
+    put("emse/arith/n", total)
+    put("emse/arith/pct", pct(total / n_all))
     # D2: adding the text-described consultations halves the numerator effect (same n, b > 0),
     # and the unresolved, unconsulted tasks come from k developers, k from ((K - k)/K)^K.
     t5, tt = d2["table5"], d2["table5_plus_text"]
@@ -589,6 +619,13 @@ def selftest(m: dict) -> int:
     expect_stop("P1TA recount changes the table+text value",
                 setp(["post_review", "d2", "recount", "P1TA_unresolved", "table5_plus_text", "point",
                       "numerator_effect"], 0.2), "table+text D2 value unchanged")
+    print("Revision statements (2026-11)")
+    expect_stop("reported shares that add up (RQ4 arithmetic)",
+                lambda mm: mm["d1"]["reproduce_emse2023"]["strict"]["rows"][2].__setitem__("reported", 0.25),
+                "do not add up to the reported overall share")
+    expect_stop("journal version not reporting all committed episodes consulted",
+                lambda mm: mm["d1"]["reproduce_emse2023"]["strict"]["rows"][3].__setitem__("reported", 0.9),
+                "reports consultation in all committed episodes")
     expect_stop("no post_review section",
                 lambda mm: mm.pop("post_review"), "no post_review section")
 
