@@ -30,6 +30,7 @@ MEASURE_KEYS = {"R0": "R0", "R1": "R1", "R0_prime": "R0p", "numerator_effect": "
                 "denominator_only_effect": "de", "conditioning_effect": "ce"}
 REPRO_ITEMS = ("activities", "time_share_top23", "episodes_with_consult", "committed_with_consult",
                "fresh_with_consult", "short_with_consult", "long_with_consult", "developers_with_consult")
+STRUCT_ITEMS = ("activities", "time_share_top23")   # do not depend on the consultation rule
 GATE_ITEMS = {"episodes": "episodes", "debugging activities": "activities",
               "committed-defect episodes": "committed", "fresh-defect episodes": "fresh",
               "developers (EMSE 2023 Table 2)": "developers", "sessions (EMSE 2023 Table 2)": "sessions"}
@@ -183,6 +184,14 @@ def build(m: dict) -> list[tuple[str, str]]:
             put(f"emse/{item.replace('_', '')}/{mkey}", obs)
             put(f"emse/{item.replace('_', '')}/{mkey}/ok", "\\repok" if r["match"] else "\\repno")
         put(f"emse/matched/{mkey}", f"{rep[mode]['matched']}/{rep[mode]['items']}")
+        # The table separates structural figures (no consultation definition involved) from
+        # consultation figures; both counts are taken from the per-row match flags.
+        struct = [r["match"] for i, r in rows.items() if i in STRUCT_ITEMS]
+        cons = [r["match"] for i, r in rows.items() if i not in STRUCT_ITEMS]
+        if abs(rows["activities"]["observed"] - rows["activities"]["reported"]) != 1 or rows["activities"]["match"]:
+            fail("the number of activities differs from the journal version's by one")
+        put(f"emse/matched/struct/{mkey}", f"{sum(struct)}/{len(struct)}")
+        put(f"emse/matched/consult/{mkey}", f"{sum(cons)}/{len(cons)}")
     for r in rep["strict"]["rows"]:
         v = r["reported"]
         text = f"{v:,}".replace(",", "{,}") if r["item"] == "activities" else f"{round(100 * v)}\\%"
@@ -253,6 +262,19 @@ def post_results(m: dict, put, unit_results) -> None:
             for k, short in (("resolved_no_consult", "rf"), ("resolved_consult", "rc"),
                              ("unresolved_no_consult", "uf"), ("unresolved_consult", "uc")):
                 put(f"{pre}/tw/med/{short}", f"{number(tw['median_by_cell'][k]):g}")
+    # Leave one developer out (Deviations 10): range of the unresolved-unconsulted share and of
+    # b/(a+b) over the developers left out.
+    for ds, cells, names in (("d1", d1p["lodo"], {f"{m_}|{r_}": f"{mk}/{rk}" for m_, mk in D1_MODES.items()
+                                                  for r_, rk in D1_RES.items()}),
+                             ("d2", d2p["lodo"], D2_MODES)):
+        for cell, lo in cells.items():
+            pre = f"post/{ds}/{names[cell]}/lodo"
+            put(pre + "/min", pct(lo["numerator_effect_min"]))
+            put(pre + "/max", pct(lo["numerator_effect_max"]))
+            put(pre + "/n", lo["clusters_dropped"])
+            bs = sorted(r[5] for r in lo["rows"])
+            put(pre + "/bshare/min", pct(bs[0]))
+            put(pre + "/bshare/max", pct(bs[-1]))
     pos = d1p["df3_position"]
     for k, short in (("df3_episodes", "n"), ("last_in_session", "last"), ("df3_unconsulted_strict", "free"),
                      ("df3_unconsulted_strict_last_in_session", "freelast"),
@@ -302,6 +324,11 @@ def post_claims(m: dict) -> None:
         fail("the time-weighted D1 difference is larger than the count-based one")
     if not shown(d1p["recount"]["DF3_as_resolved"]["strict|DF1"]["point"]["numerator_effect"]) < ne:
         fail("counting DF3 as resolved lowers the D1 difference")
+    lodo = d1p["lodo"]
+    if not all(shown(lo["numerator_effect_min"]) > 0 for lo in lodo.values()):
+        fail("leaving out any one D1 developer leaves the difference positive")
+    if not number(d2p["lodo"]["table5_plus_text"]["numerator_effect_min"]) == 0:
+        fail("leaving out one D2 developer can remove the table+text difference")
     for mode in ("table5", "table5_plus_text"):
         if not shown(d2p["cr2_bm"][mode]["numerator_effect"]["interval"][0]) < 0:
             fail("both D2 CR2 intervals reach below 0")
@@ -344,6 +371,17 @@ def claims(m: dict, put) -> None:
     # and prints the size without a sign; the sign is the check above (every point estimate
     # of the conditioning difference U - A|R is negative).
     put("d1/strict/DF1/ceabs", pct(-point(d1["strict|DF1"], "conditioning_effect")))
+    # b/(a+b): the unresolved share among unconsulted units (2026-11-21, Deviations 11; a ratio of
+    # counts already reported, not a new analysis). Also the DF3 part of b over all N episodes.
+    for pre, r in (("d1/strict/DF1", d1["strict|DF1"]), ("d2/table5", d2["table5"]),
+                   ("d2/text", d2["table5_plus_text"])):
+        c = r["counts"]
+        b = c["no_consult"] - c["resolved_no_consult"]
+        put(pre + "/bshare", pct(b / c["no_consult"]))
+        if not 0 < b < c["no_consult"]:
+            fail("some but not all unconsulted units ended unresolved")
+    c1 = d1["strict|DF1"]["counts"]
+    put("d1/strict/DF1/dfthreecontrib", pct(d1["strict|DF1"]["unresolved_no_consult_by_code"]["DF3"] / c1["n"]))
     # The same range per dataset (the two datasets differ in unit and meaning; RQ2 reports
     # them separately).
     for ds, group in (("d1", d1), ("d2", d2)):
@@ -626,6 +664,16 @@ def selftest(m: dict) -> int:
     expect_stop("journal version not reporting all committed episodes consulted",
                 lambda mm: mm["d1"]["reproduce_emse2023"]["strict"]["rows"][3].__setitem__("reported", 0.9),
                 "reports consultation in all committed episodes")
+    expect_stop("activities matching the journal version exactly",
+                lambda mm: [r.__setitem__("observed", r["reported"]) for md in mm["d1"]["reproduce_emse2023"].values()
+                            for r in md["rows"] if r["item"] == "activities"],
+                "differs from the journal version's by one")
+    expect_stop("a D1 developer whose removal leaves no difference",
+                lambda mm: mm["post_review"]["d1"]["lodo"]["strict|DF1"].__setitem__("numerator_effect_min", 0.0),
+                "leaving out any one D1 developer leaves the difference positive")
+    expect_stop("no D2 developer whose removal leaves no table+text difference",
+                lambda mm: mm["post_review"]["d2"]["lodo"]["table5_plus_text"].__setitem__("numerator_effect_min", 0.01),
+                "can remove the table+text difference")
     expect_stop("no post_review section",
                 lambda mm: mm.pop("post_review"), "no post_review section")
 

@@ -83,6 +83,7 @@ Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256s
 | [`analysis/`](analysis) | `d1.py` (episode extraction, gate, reproduction of the journal version's figures), `d2.py` (transcriptions, gate), `stats.py` (measures, Wilson intervals, cluster bootstrap), `analyze.py` (entry point) |
 | [`data/li-coblenz-2026/`](data/li-coblenz-2026) | Transcriptions of the D2 tables and the three quoted sentences used in a sensitivity analysis |
 | [`results/`](results) | `metrics.json`, `report.md`, `d1_episodes.csv` (derived D1 episode table; [DATA.md](DATA.md)), `provenance.txt` |
+| [`audit/`](audit) | A second implementation of the D1 counts, written from the manuscript's description and the codebook only, with its output and a comparison (not run by `run.sh`) |
 | [`paper/`](paper) | Manuscript source (`abstract.tex`, `body.tex`, `declarations.tex`, the journal frame `main-jss.tex`, `refs.bib`), generated `results.tex`, and its build |
 | [`NOTES.md`](NOTES.md) | Question, what is not new, the freeze, deviations |
 | [`DATA.md`](DATA.md) | Provenance of every input; hashes and how to obtain D1 |

@@ -1,0 +1,22 @@
+episodes 89 activities 2136 developers(by githubURL) 11 sessions 15 sessions with episodes 15
+anomalies []
+outcomes Counter({'DF1': 73, 'DF3': 12, 'DF5': 2, 'DF2': 2})
+merged episodes 9
+strict DF1 {'a_res_uncons': 60, 'b_unres_uncons': 10, 'res_cons': 13, 'unres_cons': 6, 'N': 89}
+strict DF1/DF2 {'a_res_uncons': 61, 'b_unres_uncons': 9, 'res_cons': 14, 'unres_cons': 5, 'N': 89}
++U DF1 {'a_res_uncons': 59, 'b_unres_uncons': 10, 'res_cons': 14, 'unres_cons': 6, 'N': 89}
++U DF1/DF2 {'a_res_uncons': 60, 'b_unres_uncons': 9, 'res_cons': 15, 'unres_cons': 5, 'N': 89}
++OT2 DF1 {'a_res_uncons': 54, 'b_unres_uncons': 8, 'res_cons': 19, 'unres_cons': 8, 'N': 89}
++OT2 DF1/DF2 {'a_res_uncons': 55, 'b_unres_uncons': 7, 'res_cons': 20, 'unres_cons': 7, 'N': 89}
++OT2+U DF1 {'a_res_uncons': 53, 'b_unres_uncons': 8, 'res_cons': 20, 'unres_cons': 8, 'N': 89}
++OT2+U DF1/DF2 {'a_res_uncons': 54, 'b_unres_uncons': 7, 'res_cons': 21, 'unres_cons': 7, 'N': 89}
+strict x DF1 b outcomes Counter({'DF3': 8, 'DF2': 1, 'DF5': 1})
+per developer (idx: episodes, b) {0: (17, 2), 1: (1, 0), 2: (9, 0), 3: (2, 1), 4: (5, 1), 5: (7, 1), 6: (17, 2), 7: (9, 0), 8: (6, 1), 9: (4, 0), 10: (12, 2)}
+DF3 total 12 DF3 last-in-session 3 unconsulted DF3 8 unconsulted DF3 last-in-session 1
+origin Counter({'fresh': 79, 'committed': 10})
+committed {'a_res_uncons': 1, 'b_unres_uncons': 2, 'res_cons': 4, 'unres_cons': 3, 'N': 10}
+fresh {'a_res_uncons': 59, 'b_unres_uncons': 8, 'res_cons': 9, 'unres_cons': 3, 'N': 79}
+dur resolved unconsulted 60 median span 112.5 median sum 108.0
+dur resolved consulted 13 median span 630 median sum 630
+dur unresolved unconsulted 10 median span 363.0 median sum 290.5
+dur unresolved consulted 6 median span 1119.5 median sum 1014.0

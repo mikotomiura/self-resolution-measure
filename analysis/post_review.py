@@ -14,6 +14,8 @@ results/metrics.json keeps the value it had in the submitted version.
   df3_position    D1: whether each DF3 episode is the last debugging episode of its session.
   time_weighted   Measures weighted by the duration of the units, and median durations.
   text_drop       D2: the table+text definition without one text-described task (P1TA).
+  lodo            Leave one developer out: point values with each developer removed in turn
+                  (added 2026-11-21, NOTES.md, Deviations 10).
   cr2_bm          Supplementary intervals for R0, R0' and the numerator effect: CR2 variance with
                   Bell-McCaffrey degrees of freedom (descriptive; the numerator effect is >= 0 by
                   construction, so an interval that excludes 0 is not evidence that it is positive).
@@ -46,6 +48,28 @@ def _cluster_profile(units: list[Unit]) -> dict:
         "max_share_of_numerator_units_in_one_cluster":
             (max(r[1] for r in rows) / sum(r[1] for r in rows)) if any(r[1] for r in rows) else float("nan"),
     }
+
+
+def _lodo(units: list[Unit]) -> dict:
+    """Leave one developer out: the point values with each cluster removed in turn.
+
+    Rows are sorted by the unresolved-unconsulted share and carry no identifiers. Each row is
+    [units left, unresolved-and-unconsulted units left, R0, R0', numerator effect,
+    unresolved share among unconsulted units (b / (a + b))].
+    """
+    nan = float("nan")
+    rows = []
+    for g in sorted({u.cluster for u in units}):
+        kept = [u for u in units if u.cluster != g]
+        c = counts(kept)
+        m = measures_from_counts(c)
+        b = c["no_consult"] - c["resolved_no_consult"]
+        rows.append([c["n"], b, m["R0"], m["R0_prime"], m["numerator_effect"],
+                     b / c["no_consult"] if c["no_consult"] else nan])
+    rows.sort(key=lambda r: (r[4], r[0]))
+    ne = [r[4] for r in rows]
+    return {"rows": rows, "numerator_effect_min": min(ne), "numerator_effect_max": max(ne),
+            "clusters_dropped": len(rows)}
 
 
 def _weighted(units_with_weight: list[tuple[Unit, float]]) -> dict:
@@ -81,7 +105,8 @@ def _codes(labels: list[str]) -> set[int]:
 def d1_post(cfg: dict, seed: str, episodes: list[dict], resolved_sets: dict) -> dict:
     spec = cfg["post_review_additions"]["d1"]
     boot = cfg["bootstrap"]
-    out: dict = {"censoring": {}, "recount": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {}}
+    out: dict = {"censoring": {}, "recount": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {},
+                 "lodo": {}}
     for mode in d1.CONSULT_MODES:
         for rlabel, rcodes in resolved_sets.items():
             cell = f"{mode}|{rlabel}"
@@ -97,6 +122,7 @@ def d1_post(cfg: dict, seed: str, episodes: list[dict], resolved_sets: dict) -> 
                     f"{seed}:post:d1:{name}:{cell}", boot["level"])
             units = d1.to_units(episodes, mode, rcodes)
             out["clusters"][cell] = _cluster_profile(units)
+            out["lodo"][cell] = _lodo(units)
             out["cr2_bm"][cell] = cr2_bm(units, boot["level"])
             out["time_weighted"][cell] = _weighted(
                 [(u, d1.episode_seconds(e)) for u, e in zip(units, episodes)])
@@ -122,7 +148,8 @@ def d1_post(cfg: dict, seed: str, episodes: list[dict], resolved_sets: dict) -> 
 def d2_post(cfg: dict, seed: str, rows: list[dict], text_ids: set[str]) -> dict:
     spec = cfg["post_review_additions"]["d2"]
     boot = cfg["bootstrap"]
-    out: dict = {"censoring": {}, "text_drop": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {}}
+    out: dict = {"censoring": {}, "text_drop": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {},
+                 "lodo": {}}
     end_ids = set(spec["study_period_end_ids"])
     kept = [r for r in rows if r["task_id"] not in end_ids]
     for mode in d2.CONSULT_MODES:
@@ -131,6 +158,7 @@ def d2_post(cfg: dict, seed: str, rows: list[dict], text_ids: set[str]) -> dict:
             f"{seed}:post:d2:no_study_period_end:{mode}", boot["level"])
         units = d2.to_units(rows, mode, text_ids)
         out["clusters"][mode] = _cluster_profile(units)
+        out["lodo"][mode] = _lodo(units)
         out["cr2_bm"][mode] = cr2_bm(units, boot["level"])
         out["time_weighted"][mode] = _weighted(
             [(u, float(r["task_time_min"])) for u, r in zip(units, rows)])

@@ -416,6 +416,20 @@ def selftest(cfg: dict, seed: str, sessions: list) -> int:
     # resolved and unconsulted: R0' = (59 * 30 + 60) / (99 * 30 + 60).
     expect("positive: time-weighted R0' follows the episode durations",
            abs(tw["R0_prime"] - (59 * 30 + 60) / (99 * 30 + 60)) < 1e-12, str(tw["R0_prime"]))
+    # Leave one developer out (Deviations 10): cluster "a" holds both unresolved, unconsulted
+    # units, so dropping it must give a numerator effect of 0 and dropping "b" must give 2/6.
+    lu = ([Unit("a", False, False)] * 2 + [Unit("a", True, False)] * 2
+          + [Unit("b", True, False)] * 4 + [Unit("b", False, True)]
+          + [Unit("c", True, True)] * 2)
+    lo = post_review._lodo(lu)
+    by_n = {r[0]: r for r in lo["rows"]}
+    expect("positive: leaving out the developer with all unresolved, unconsulted units gives 0",
+           lo["clusters_dropped"] == 3 and lo["numerator_effect_min"] == 0 and by_n[7][4] == 0,
+           str(lo["rows"]))
+    expect("positive: leaving out another developer keeps them (2/6, b/(a+b) = 2/4; 2/9)",
+           abs(by_n[6][4] - 2 / 6) < 1e-12 and abs(by_n[6][5] - 0.5) < 1e-12
+           and abs(by_n[9][4] - 2 / 9) < 1e-12
+           and abs(lo["numerator_effect_max"] - 2 / 6) < 1e-12, str(by_n))
     tq = [post_review.t_quantile(0.975, 10), post_review.t_quantile(0.975, 1), post_review.t_quantile(0.975, 30)]
     expect("t quantiles match tables (2.228139, 12.706205, 2.042272)",
            all(abs(a - b) < 1e-5 for a, b in zip(tq, (2.228139, 12.706205, 2.042272))), str(tq))
@@ -568,6 +582,12 @@ def post_report_lines(p: dict) -> list[str]:
                      + " ".join(f"{a}/{b}" for a, b in cl["units_and_numerator_units_per_cluster"])
                      + f" | {ci(cb['numerator_effect']['interval'])} ({cb['numerator_effect']['df']:.2f}) "
                      f"| {ci(cb['R0_prime']['interval'])} | {ci(cb['R0']['interval'])} |")
+        L += ["", f"### {ds.upper()}: leaving out one developer at a time (Deviations 10)", "",
+              "| definition | numerator effect, min–max | rows: units left, numerator units left, numerator "
+              "effect, b/(a+b) |", "|---|---|---|"]
+        for cell, lo in p[ds]["lodo"].items():
+            L.append(f"| {cell} | {pct(lo['numerator_effect_min'])}–{pct(lo['numerator_effect_max'])} | "
+                     + "; ".join(f"{r[0]}, {r[1]}, {pct(r[4])}, {pct(r[5])}" for r in lo["rows"]) + " |")
         L += ["", f"### {ds.upper()}: weighted by duration", "",
               "| definition | R0 | R0′ | R1 | numerator effect | median duration by cell (rf, rc, uf, uc) |",
               "|---|---|---|---|---|---|"]
