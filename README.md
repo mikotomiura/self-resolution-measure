@@ -2,7 +2,7 @@
 
 # When "no help" is not "solved"
 
-**Outcome-agnostic self-resolution measures in two public debugging datasets**
+**Unconsulted shares and unaided resolution in two public debugging datasets**
 
 Replication package for the manuscript by Mikoto Miura
 
