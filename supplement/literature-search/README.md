@@ -6,7 +6,7 @@ This folder records, work by work, the search described in Sect. 2.5 of the manu
 
 - **INSTANCE**: a passage that reads units (episodes, tasks, sessions) without recorded consultation of external resources as resolved, as resolved without help, or as not needing help, or that infers a low need for help from a low rate of consultation.
 - **NEAR**: a passage that comes close but does not meet the criterion (the reason is given in `note`).
-- **NONE**: the full text was obtained and searched with regular expressions, every hit was read in context, and nothing relevant was found.
+- **NONE**: the full text was obtained and searched with regular expressions, every hit was read in context, and nothing relevant was found (for two rows of `keyword-hits.tsv`, the full text of another version of the same work).
 - **NOT-READ**: no free full text was found; the work was judged on its citation contexts or abstract only.
 - **OFF-TOPIC** (keyword search only, screening stage): title and abstract show that the work is not about people debugging, programming or solving problems with possible help.
 

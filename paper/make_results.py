@@ -147,6 +147,12 @@ def derived_table(m: dict, rows: list[dict] | None = None) -> None:
     if rows is None:
         with DERIVED.open(encoding="utf-8", newline="") as f:
             rows = list(csv.DictReader(f))
+    flags = [c for c in (rows[0] if rows else {}) if c.startswith("consulted_")]
+    bad = [x.get("episode") for x in rows
+           if x.get("end_code") not in {"DF1", "DF2"} | set(END_CODES)
+           or any(x.get(c) not in ("0", "1") for c in flags)]
+    if not rows or bad:
+        fail(f"the derived D1 table has only known end codes and 0/1 consultation flags: {bad[:3]}")
     for cell, r in m["d1"]["results"].items():
         mode, res = cell.split("|")
         col, resolved = f"consulted_{mode}", DERIVED_RESOLVED[res]
@@ -491,6 +497,8 @@ def claims(m: dict, put) -> None:
     put("d1/strict/DF1/ceabs", pct(-point(d1["strict|DF1"], "conditioning_effect")))
     # "two opposite differences largely cancelled" (abstract, RQ2): in D1 (strict, DF1) the
     # conditioning difference is less than half the smaller of its two parts (2026-11-22).
+    # "Largely" is read as "more than half of the smaller part cancels"; the abstract states it
+    # for the primary definitions only (the 3.5 points it prints are this cell).
     p1 = d1["strict|DF1"]["point"]
     if not (p1["numerator_effect"] > 0 > p1["denominator_only_effect"]
             and abs(p1["conditioning_effect"]) < 0.5 * min(p1["numerator_effect"],
@@ -861,7 +869,13 @@ def selftest(m: dict) -> int:
     for name, rows in (
             ("derived table with one unresolved episode recoded as DF1",
              [dict(x, end_code="DF1") if i == flip else x for i, x in enumerate(rows0)]),
-            ("derived table with one episode missing", rows0[1:])):
+            ("derived table with one episode missing", rows0[1:]),
+            ("derived table with an unknown end code that leaves the counts unchanged",
+             [dict(x, end_code="DF9") if i == flip else x for i, x in enumerate(rows0)]),
+            ("derived table with a blank consultation flag",
+             [dict(x, consulted_ot2="") if x["consulted_ot2"] == "1" and i == next(
+                 j for j, y in enumerate(rows0) if y["consulted_ot2"] == "1") else x
+              for i, x in enumerate(rows0)])):
         try:
             derived_table(m, rows)
             print(f"  [FAIL] {name} -- not stopped")
