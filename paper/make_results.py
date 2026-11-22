@@ -489,6 +489,13 @@ def claims(m: dict, put) -> None:
     # and prints the size without a sign; the sign is the check above (every point estimate
     # of the conditioning difference U - A|R is negative).
     put("d1/strict/DF1/ceabs", pct(-point(d1["strict|DF1"], "conditioning_effect")))
+    # "two opposite differences largely cancelled" (abstract, RQ2): in D1 (strict, DF1) the
+    # conditioning difference is less than half the smaller of its two parts (2026-11-22).
+    p1 = d1["strict|DF1"]["point"]
+    if not (p1["numerator_effect"] > 0 > p1["denominator_only_effect"]
+            and abs(p1["conditioning_effect"]) < 0.5 * min(p1["numerator_effect"],
+                                                          -p1["denominator_only_effect"])):
+        fail("D1 strict, DF1: two opposite differences largely cancel")
     # b/(a+b): the unresolved share among unconsulted units (2026-11-21, Deviations 11; a ratio of
     # counts already reported, not a new analysis). Also the DF3 part of b over all N episodes.
     for pre, r in (("d1/strict/DF1", d1["strict|DF1"]), ("d2/table5", d2["table5"]),
@@ -845,6 +852,9 @@ def selftest(m: dict) -> int:
                 lambda mm: (res(mm, "d2", "table5").__setitem__("unresolved_no_consult", 3),
                             res(mm, "d2", "table5")["counts"].__setitem__("no_consult", 12)),
                 "halves the D2 numerator effect")
+    expect_stop("D1 differences that no longer largely cancel",
+                lambda mm: res(mm, "d1", "strict|DF1")["point"].__setitem__("conditioning_effect", -0.07),
+                "largely cancel")
     with DERIVED.open(encoding="utf-8", newline="") as f:
         rows0 = list(csv.DictReader(f))
     flip = next(i for i, x in enumerate(rows0) if x["end_code"] == "DF3" and x["consulted_strict"] == "0")

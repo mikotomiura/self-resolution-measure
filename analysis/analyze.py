@@ -452,6 +452,12 @@ def selftest(cfg: dict, seed: str, sessions: list) -> int:
     j2 = post_review.cv3_mean([1.0, 0.0, 0.0, 1.0], ["a", "a", "b", "c"])
     expect("positive: CV3 on a hand-computed example (V = 1/27, df = 2)",
            abs(j2["se"] ** 2 - 1 / 27) < 1e-12 and j2["df"] == 2, f"V={j2['se'] ** 2:.6f}")
+    # Hand-computed, with the mean of the leave-one-out means (7/12) different from the full mean
+    # (3/5): values 1,1,0 (a), 0 (b), 1 (c); leave-one-out means 1/2, 3/4, 1/2;
+    # V = (2/3) * (1/100 + 9/400 + 1/100) = 17/600 (centring on 7/12 would give 1/36).
+    j3 = post_review.cv3_mean([1.0, 1.0, 0.0, 0.0, 1.0], ["a", "a", "a", "b", "c"])
+    expect("positive: CV3 is centred on the full-sample mean (V = 17/600, not 1/36)",
+           abs(j3["se"] ** 2 - 17 / 600) < 1e-12, f"V={j3['se'] ** 2:.6f}")
     expect("broken: CV3 with the clusters relabelled as units differs on that example",
            abs(post_review.cv3_mean([1.0, 0.0, 0.0, 1.0], ["a", "b", "c", "d"])["se"] ** 2 - 1 / 27) > 1e-6)
     uneven = post_review.cr2_bm_mean(vals, ["a"] * 14 + ["b", "c", "d", "e", "f", "g"])
