@@ -179,6 +179,13 @@ DF3 episodes: 12 (4 are the last debugging episode of their session; 6 sessions,
 | table5 | 16 | 62.5 (10/16) | 69.2 (9/13) | 56.2 (9/16) | **6.2** (1/16) [0.0, 23.1] | -13.0 [-30.0, 0.0] | -6.7 [-21.4, 6.2] | 35.0% |
 | table5_plus_text | 16 | 50.0 (8/16) | 61.5 (8/13) | 50.0 (8/16) | **0.0** (0/16) [0.0, 0.0] | -11.5 [-26.7, 0.0] | -11.5 [-26.7, 0.0] | 100.0% |
 
+All four tasks not resolved within the study period (P4TA, S3TA, S4TB, S5TA) removed:
+
+| definition | n | R0 | R1 | R0′ | numerator effect R0 − R0′ (bootstrap 95%) | denominator-only effect R0′ − R1 (bootstrap 95%) | conditioning effect R0 − R1 (bootstrap 95%) | ((K − k)/K)^K |
+|---|---|---|---|---|---|---|---|---|
+| table5 | 13 | 69.2 (9/13) | 69.2 (9/13) | 69.2 (9/13) | **0.0** (0/13) [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 100.0% |
+| table5_plus_text | 13 | 61.5 (8/13) | 61.5 (8/13) | 61.5 (8/13) | **0.0** (0/13) [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 100.0% |
+
 | definition | n | R0 | R1 | R0′ | numerator effect R0 − R0′ (bootstrap 95%) | denominator-only effect R0′ − R1 (bootstrap 95%) | conditioning effect R0 − R1 (bootstrap 95%) | ((K − k)/K)^K |
 |---|---|---|---|---|---|---|---|---|
 | table5_plus_text, no_P1TA | 17 | 58.8 (10/17) | 69.2 (9/13) | 52.9 (9/17) | **5.9** (1/17) [0.0, 21.4] | -16.3 [-35.4, -3.6] | -10.4 [-27.7, 3.6] | 35.2% |

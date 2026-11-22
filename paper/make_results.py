@@ -110,7 +110,7 @@ def build(m: dict) -> list[tuple[str, str]]:
             raise SystemExit(f"d1_gate_v1: item {name!r} missing")
         put(f"d1/gate/{key}", f"{observed[name]:,}".replace(",", "{,}"))
 
-    def unit_results(prefix: str, r: dict) -> None:
+    def unit_results(prefix: str, r: dict, no_unresolved_ok: bool = False) -> None:
         c, p = r["counts"], r["point"]
         boot = r["cluster_bootstrap"]
         if any(v != 0 for v in boot["undefined_replicates"].values()):
@@ -135,9 +135,12 @@ def build(m: dict) -> list[tuple[str, str]]:
             put(f"{prefix}/{MEASURE_KEYS[mk]}/wlo", pct(pair[0]))
             put(f"{prefix}/{MEASURE_KEYS[mk]}/whi", pct(pair[1]))
         # Derived shares used in the text (computed here, never by hand).
-        put(f"{prefix}/Q", pct(ratio(bb, unres, prefix)))                # unconsulted among unresolved
+        if unres == 0 and no_unresolved_ok:
+            pass   # every unresolved unit removed (D2 censoring); no share among unresolved
+        else:
+            put(f"{prefix}/Q", pct(ratio(bb, unres, prefix)))            # unconsulted among unresolved
+            put(f"{prefix}/cuPct", pct(ratio(unres - bb, unres, prefix)))   # consulted among unresolved
         put(f"{prefix}/Ushare", pct(ratio(unres, n, prefix)))           # unresolved among all
-        put(f"{prefix}/cuPct", pct(ratio(unres - bb, unres, prefix)))   # consulted among unresolved
         put(f"{prefix}/crPct", pct(ratio(res - a, res, prefix)))        # consulted among resolved
         put(f"{prefix}/p0", pct(r["p_replicate_without_numerator_units"]))
         by_code = r.get("unresolved_no_consult_by_code")
@@ -282,6 +285,8 @@ def post_results(m: dict, put, unit_results) -> None:
         put(f"post/d1/dfthree/{short}", pos[k])
     for mode, mkey in D2_MODES.items():
         unit_results(f"post/d2/nostudyend/{mkey}", d2p["censoring"]["no_study_period_end"][mode])
+        unit_results(f"post/d2/nounresolved/{mkey}", d2p["censoring"]["no_unresolved_in_study_period"][mode],
+                     no_unresolved_ok=True)
         cl = d2p["clusters"][mode]
         put(f"post/d2/{mkey}/k", cl["k"])
         put(f"post/d2/{mkey}/K", cl["K"])
@@ -324,6 +329,11 @@ def post_claims(m: dict) -> None:
         fail("the time-weighted D1 difference is larger than the count-based one")
     if not shown(d1p["recount"]["DF3_as_resolved"]["strict|DF1"]["point"]["numerator_effect"]) < ne:
         fail("counting DF3 as resolved lowers the D1 difference")
+    if not all(shown(d2p["censoring"]["no_unresolved_in_study_period"][mode]["point"]["numerator_effect"]) == 0
+               and d2p["censoring"]["no_unresolved_in_study_period"][mode]["counts"]["n"]
+               == d2p["censoring"]["no_unresolved_in_study_period"][mode]["counts"]["resolved"]
+               for mode in D2_MODES):
+        fail("removing all four D2 study-period endings leaves no unresolved task and a difference of 0")
     lodo = d1p["lodo"]
     if not all(shown(lo["numerator_effect_min"]) > 0 for lo in lodo.values()):
         fail("leaving out any one D1 developer leaves the difference positive")
@@ -657,6 +667,9 @@ def selftest(m: dict) -> int:
     expect_stop("P1TA recount changes the table+text value",
                 setp(["post_review", "d2", "recount", "P1TA_unresolved", "table5_plus_text", "point",
                       "numerator_effect"], 0.2), "table+text D2 value unchanged")
+    expect_stop("an unresolved D2 task left after removing the four study-period endings",
+                setp(["post_review", "d2", "censoring", "no_unresolved_in_study_period", "table5", "point",
+                      "numerator_effect"], 0.077), "leaves no unresolved task")
     print("Revision statements (2026-11)")
     expect_stop("reported shares that add up (RQ4 arithmetic)",
                 lambda mm: mm["d1"]["reproduce_emse2023"]["strict"]["rows"][2].__setitem__("reported", 0.25),

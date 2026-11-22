@@ -110,6 +110,8 @@
     },
     "d2": {
       "study_period_end_ids": ["P4TA"],
+      "_comment_unresolved_in_study_period": "Added 2026-11-22 (NOTES.md, Deviations 12). The source states that all four unresolved tasks were not resolved within the study period; study_period_end_ids above named P4TA only and is kept unchanged for traceability.",
+      "unresolved_in_study_period_ids": ["P4TA", "S3TA", "S4TB", "S5TA"],
       "text_described_drop": {"no_P1TA": ["P1TA"]},
       "recount_as_unresolved": {"P1TA_unresolved": ["P1TA"]}
     }

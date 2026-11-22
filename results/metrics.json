@@ -5090,6 +5090,156 @@
               ]
             }
           }
+        },
+        "no_unresolved_in_study_period": {
+          "table5": {
+            "cluster_bootstrap": {
+              "clusters": 9,
+              "intervals": {
+                "R0": [
+                  0.363636,
+                  0.923077
+                ],
+                "R0_prime": [
+                  0.363636,
+                  0.923077
+                ],
+                "R1": [
+                  0.363636,
+                  0.923077
+                ],
+                "conditioning_effect": [
+                  0.0,
+                  0.0
+                ],
+                "denominator_only_effect": [
+                  0.0,
+                  0.0
+                ],
+                "numerator_effect": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "replicates": 10000,
+              "undefined_replicates": {
+                "R0": 0,
+                "R0_prime": 0,
+                "R1": 0,
+                "conditioning_effect": 0,
+                "denominator_only_effect": 0,
+                "numerator_effect": 0
+              }
+            },
+            "counts": {
+              "n": 13,
+              "no_consult": 9,
+              "resolved": 13,
+              "resolved_no_consult": 9
+            },
+            "p_replicate_without_numerator_units": 1.0,
+            "point": {
+              "R0": 0.692308,
+              "R0_prime": 0.692308,
+              "R1": 0.692308,
+              "conditioning_effect": 0.0,
+              "denominator_only_effect": 0.0,
+              "numerator_effect": 0.0
+            },
+            "unresolved_no_consult": 0,
+            "wilson95": {
+              "R0": [
+                0.423693,
+                0.873193
+              ],
+              "R0_prime": [
+                0.423693,
+                0.873193
+              ],
+              "R1": [
+                0.423693,
+                0.873193
+              ],
+              "numerator_effect": [
+                0.0,
+                0.228095
+              ]
+            }
+          },
+          "table5_plus_text": {
+            "cluster_bootstrap": {
+              "clusters": 9,
+              "intervals": {
+                "R0": [
+                  0.272727,
+                  0.866667
+                ],
+                "R0_prime": [
+                  0.272727,
+                  0.866667
+                ],
+                "R1": [
+                  0.272727,
+                  0.866667
+                ],
+                "conditioning_effect": [
+                  0.0,
+                  0.0
+                ],
+                "denominator_only_effect": [
+                  0.0,
+                  0.0
+                ],
+                "numerator_effect": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "replicates": 10000,
+              "undefined_replicates": {
+                "R0": 0,
+                "R0_prime": 0,
+                "R1": 0,
+                "conditioning_effect": 0,
+                "denominator_only_effect": 0,
+                "numerator_effect": 0
+              }
+            },
+            "counts": {
+              "n": 13,
+              "no_consult": 8,
+              "resolved": 13,
+              "resolved_no_consult": 8
+            },
+            "p_replicate_without_numerator_units": 1.0,
+            "point": {
+              "R0": 0.615385,
+              "R0_prime": 0.615385,
+              "R1": 0.615385,
+              "conditioning_effect": 0.0,
+              "denominator_only_effect": 0.0,
+              "numerator_effect": 0.0
+            },
+            "unresolved_no_consult": 0,
+            "wilson95": {
+              "R0": [
+                0.355229,
+                0.822903
+              ],
+              "R0_prime": [
+                0.355229,
+                0.822903
+              ],
+              "R1": [
+                0.355229,
+                0.822903
+              ],
+              "numerator_effect": [
+                0.0,
+                0.228095
+              ]
+            }
+          }
         }
       },
       "clusters": {

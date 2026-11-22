@@ -150,12 +150,18 @@ def d2_post(cfg: dict, seed: str, rows: list[dict], text_ids: set[str]) -> dict:
     boot = cfg["bootstrap"]
     out: dict = {"censoring": {}, "text_drop": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {},
                  "lodo": {}}
-    end_ids = set(spec["study_period_end_ids"])
-    kept = [r for r in rows if r["task_id"] not in end_ids]
+    # no_study_period_end: P4TA only (the first post-review version, Deviations 8).
+    # no_unresolved_in_study_period: all four tasks that the source lists as not resolved
+    # within the study period (Deviations 12).
+    censor_sets = {"no_study_period_end": spec["study_period_end_ids"],
+                   "no_unresolved_in_study_period": spec["unresolved_in_study_period_ids"]}
+    for name, ids in censor_sets.items():
+        kept = [r for r in rows if r["task_id"] not in set(ids)]
+        for mode in d2.CONSULT_MODES:
+            out["censoring"].setdefault(name, {})[mode] = summarise(
+                d2.to_units(kept, mode, text_ids), boot["replicates"],
+                f"{seed}:post:d2:{name}:{mode}", boot["level"])
     for mode in d2.CONSULT_MODES:
-        out["censoring"].setdefault("no_study_period_end", {})[mode] = summarise(
-            d2.to_units(kept, mode, text_ids), boot["replicates"],
-            f"{seed}:post:d2:no_study_period_end:{mode}", boot["level"])
         units = d2.to_units(rows, mode, text_ids)
         out["clusters"][mode] = _cluster_profile(units)
         out["lodo"][mode] = _lodo(units)

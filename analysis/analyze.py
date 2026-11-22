@@ -393,6 +393,11 @@ def selftest(cfg: dict, seed: str, sessions: list) -> int:
     moved["_comment"] = "changed"
     expect("post-review section and _comment are outside the frozen digest",
            frozen_config_digest(moved) == FROZEN_CONFIG_SHA256)
+    unres = cfg["post_review_additions"]["d2"]["unresolved_in_study_period_ids"]
+    expect("positive: the D2 censoring set is exactly the source's list of unresolved tasks (d2.gate)",
+           sorted(unres) == sorted(cfg["d2"]["gate"]["unresolved_ids"]), str(unres))
+    expect("broken: a censoring set with one task missing is detected",
+           sorted(unres[1:]) != sorted(cfg["d2"]["gate"]["unresolved_ids"]))
     expect("broken: results with a changed submitted field are refused",
            not submitted_fields_unchanged({"seed": seed, "d1": {}}))
     # Synthetic: 60 resolved/unconsulted, 10 resolved/consulted, 20 unresolved/unconsulted,
@@ -601,6 +606,8 @@ def post_report_lines(p: dict) -> list[str]:
         L.append("")
     L += ["### D2: the study-period ending treated as censored, and P1TA not counted as consulted", ""]
     L += result_rows(p["d2"]["censoring"]["no_study_period_end"]) + [""]
+    L += ["All four tasks not resolved within the study period (P4TA, S3TA, S4TB, S5TA) removed:", ""]
+    L += result_rows(p["d2"]["censoring"]["no_unresolved_in_study_period"]) + [""]
     L += result_rows({f"table5_plus_text, {k}": v for k, v in p["d2"]["text_drop"].items()}) + [""]
     L += ["Durations: D1 in seconds, D2 in minutes (Table 4).", ""]
     return L
