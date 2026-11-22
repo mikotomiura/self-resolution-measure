@@ -49,6 +49,11 @@ class ClaimError(SystemExit):
     pass
 
 
+# Counts stated by Hellas et al. (ICER 2023), Sect. 5.5.1, for one course in 2022 (quoted in
+# Sect. "Beyond these two datasets"). Not results of this paper.
+HELLAS_2023 = {"submissions": 120583, "with_help": 831, "passed": 56855, "failed": 63728}
+
+
 def signed(text: str) -> str:
     return "\\ensuremath{-}" + text[1:] if text.startswith("-") else text
 
@@ -76,6 +81,19 @@ def ratio(k: int, n: int, what: str) -> float:
 
 def fail(msg: str) -> None:
     raise ClaimError("claim no longer holds: " + msg)
+
+
+def external_examples(put, src: dict = HELLAS_2023) -> None:
+    """Arithmetic on counts quoted from another paper (the text states the bound, not a guess)."""
+    if src["passed"] + src["failed"] != src["submissions"]:
+        raise SystemExit("Hellas et al.: passed + failed != submissions")
+    without_help = src["submissions"] - src["with_help"]
+    # Every help request could belong to a failed submission, so at least failed - with_help
+    # of the submissions without a help request failed.
+    share = (src["failed"] - src["with_help"]) / without_help
+    if not shown(share) > 50:
+        fail("Hellas et al.: more than half of the submissions without a help request failed")
+    put("ext/hellas/failednohelp", pct(share))
 
 
 def build(m: dict) -> list[tuple[str, str]]:
@@ -212,6 +230,7 @@ def build(m: dict) -> list[tuple[str, str]]:
 
     claims(m, put)
     post_results(m, put, unit_results)
+    external_examples(put)
 
     keys = [k for k, _ in out]
     if len(keys) != len(set(keys)):
@@ -689,6 +708,21 @@ def selftest(m: dict) -> int:
                 "can remove the table+text difference")
     expect_stop("no post_review section",
                 lambda mm: mm.pop("post_review"), "no post_review section")
+    print("Counts quoted from other papers")
+    for name, src, reason in (
+            ("Hellas et al. with most submissions passing",
+             dict(HELLAS_2023, passed=70000, failed=50583), "more than half"),
+            ("Hellas et al. counts that do not add up",
+             dict(HELLAS_2023, failed=63000), "passed + failed")):
+        try:
+            external_examples(lambda k, v: None, src)
+            print(f"  [FAIL] {name} -- not stopped")
+            failures.append(name)
+        except SystemExit as e:
+            ok = reason in str(e)
+            print(f"  [{'PASS' if ok else 'FAIL'}] {name} -- stopped: {e}")
+            if not ok:
+                failures.append(name)
 
     print(f"make_results selftest: {'OK' if not failures else str(len(failures)) + ' FAILED'}")
     return 1 if failures else 0
