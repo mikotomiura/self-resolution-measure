@@ -20,3 +20,9 @@ python -I audit/independent-recount/recount.py raw/rowData.json > audit/independ
 - **Differ:** how many DF3 episodes are the last debugging episode of their session. The script finds 3, of which 1 is unconsulted; the analysis finds 4, of which 2 are unconsulted. The script orders blocks as they appear in the file, while the analysis orders them by start time. In one session (Video8) the file order is not chronological, and the DF3 episode that starts last appears before another block in the file. The analysis's ordering by time is the one the manuscript describes.
 
 The script is not run by `run.sh` and is not an input to any result.
+
+The paragraphs given to the instance state some of the values compared above (the numbers of episodes, activities, sessions and developers, the committed/fresh split and the outcome codes), so agreement on these is a check against stated targets. The 2×2 tables, the outcome codes of the unresolved, unconsulted episodes, the per-developer distribution, the tables within each defect origin and the durations are not stated there. For durations the script reports both the sum of block durations and the span from first start to last end; only the sum, which the analysis uses, agrees. The exact instructions given to the instance were not kept.
+
+## D2: recount by the author
+
+D2 has no second implementation. On 2026-11-22 the author recounted the 2×2 tables of D2 by hand from `data/li-coblenz-2026/transcription_a.csv` and `text_external.csv`, without seeing the values computed by the code: N = 17, S = 13, a = 9, b = 2 from the tables, and N = 17, S = 13, a = 8, b = 1 with the text-described consultations (the two rows for P1TA counted as one task). These equal `results/metrics.json` (`d2.results.<mode>.counts`). The recount checks the counting, not the transcription; the transcription was checked against the PDF on 2026-09-28 (`data/li-coblenz-2026/README.md`).
