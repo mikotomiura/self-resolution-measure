@@ -200,6 +200,13 @@ def build(m: dict) -> list[tuple[str, str]]:
             put(f"{prefix}/Q", pct(ratio(bb, unres, prefix)))            # unconsulted among unresolved
             put(f"{prefix}/cuPct", pct(ratio(unres - bb, unres, prefix)))   # consulted among unresolved
         put(f"{prefix}/Ushare", pct(ratio(unres, n, prefix)))           # unresolved among all
+        # What U and u alone allow about A (Sect. 7.4 table): A lies in
+        # [max(0, U - u), min(U, 1 - u)], and the actual A must lie inside.
+        lo, hi = max(0, free - unres) / n, min(free, res) / n
+        if not lo <= a / n <= hi:
+            raise SystemExit(f"{prefix}: A = {a}/{n} outside the bounds [{lo}, {hi}] from U and u")
+        put(f"{prefix}/Alo", pct(lo))
+        put(f"{prefix}/Ahi", pct(hi))
         put(f"{prefix}/crPct", pct(ratio(res - a, res, prefix)))        # consulted among resolved
         put(f"{prefix}/p0", pct(r["p_replicate_without_numerator_units"]))
         by_code = r.get("unresolved_no_consult_by_code")

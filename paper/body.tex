@@ -339,7 +339,22 @@ The minimal report that lets a reader compute every measure in this paper is the
 
 \paragraph{For those who design observational studies of debugging} Record how each unit ends with more than two values (fixed, stopped, postponed, interrupted, not reproducible, end of observation), and, where possible, link a postponed unit to later work on the same defect. D1's codebook already records most of these distinctions; D2's tables record only resolved or not. State which activities and which resources count as consultation, and publish the $2 \times 2$ table with its components.
 
-\paragraph{For those who reuse published observational data} Do not read the complement of a consultation rate as a rate of unaided resolution. Report the unconsulted share and the unaided-resolution share under different names, and the unresolved-unconsulted share as a category of its own; when the outcome of unresolved units is unknown, report the range $[\Rzp, \Rz]$ rather than either end. Restricting to resolved units answers a different question, as discussed above. When figures are computed from tables, say whether consultations described only in the text were included, and which version of a coding and which rule produced each reused figure.
+\paragraph{For those who reuse published observational data} Do not read the complement of a consultation rate as a rate of unaided resolution. Report the unconsulted share and the unaided-resolution share under different names, and the unresolved-unconsulted share as a category of its own; when the outcome of unresolved units is unknown, report the range $[\Rzp, \Rz]$ rather than either end. Restricting to resolved units answers a different question, as discussed above. When figures are computed from tables, say whether consultations described only in the text were included, and which version of a coding and which rule produced each reused figure. Table~\ref{tab:reuse} lists what a reader can say about the unaided-resolution share from what a study publishes. With \Rz{} alone nothing follows except $\Rzp \le \Rz$; with \Rz{} and the unresolved share $u$, the share is bounded; only the $2 \times 2$ table gives it, and then only within the observed units.
+
+\begin{table}[t]
+\caption{What can be said about the unaided-resolution share \Rzp{} from what a study publishes. Example values: D1, strict consultation, resolved = DF1 (\Rz{} = \R{d1/strict/DF1/R0}\%, $u$ = \R{d1/strict/DF1/Ushare}\%)}\label{tab:reuse}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}p{0.30\textwidth}p{0.36\textwidth}l}
+\toprule
+Published & What follows for \Rzp{} & D1 example \\
+\midrule
+Unconsulted share \Rz{} only & $0 \le \Rzp \le \Rz$ & at most \R{d1/strict/DF1/R0}\% \\
+\Rz{} and unresolved share $u$ & $\max(0, \Rz - u) \le \Rzp \le \min(\Rz, 1 - u)$ & \R{d1/strict/DF1/Alo}\% to \R{d1/strict/DF1/Ahi}\% \\
+$2 \times 2$ table (Table~\ref{tab:minimal}) & $\Rzp = a/N$ within the observed units; if the later outcome of unresolved units is unknown, eventual unaided resolution lies in $[\Rzp, \Rz]$ & \R{d1/strict/DF1/R0p}\%; \R{d1/strict/DF1/R0p}\% to \R{d1/strict/DF1/R0}\% \\
+Rate among resolved units \Ro{} only & nothing about \Rzp{} without $u$; with $u$, $\Rzp = \Ro\,(1 - u)$ & \R{d1/strict/DF1/R0p}\% \\
+\botrule
+\end{tabular*}
+\end{table}
 
 \paragraph{For those who evaluate tools or interventions by help-free completion} When an evaluation counts episodes or tasks completed without help, count completion and help separately, and report the units that ended without either. Otherwise a tool that makes developers stop earlier will look like one that makes them more self-sufficient.
 
