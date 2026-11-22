@@ -14,6 +14,7 @@ are checked in claims(); if the metrics no longer support one, nothing is writte
 from __future__ import annotations
 
 import copy
+import csv
 import json
 import re
 import sys
@@ -94,6 +95,45 @@ def external_examples(put, src: dict = HELLAS_2023) -> None:
     if not shown(share) > 50:
         fail("Hellas et al.: more than half of the submissions without a help request failed")
     put("ext/hellas/failednohelp", pct(share))
+
+
+LIT = ROOT / "supplement" / "literature-search"
+SYCHEV_DOI = "https://doi.org/10.1145/3510456.3514159"   # the one instance cited in Sect. 2.5
+
+
+def read_tsv(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def literature(put, cite: list[dict] | None = None, kw: list[dict] | None = None) -> None:
+    """Counts of the literature search (Sect. 2.5), from the supplement's tables."""
+    cite = read_tsv(LIT / "citing-works.tsv") if cite is None else cite
+    kw = read_tsv(LIT / "keyword-hits.tsv") if kw is None else kw
+    statuses = ("INSTANCE", "NEAR", "NONE", "NOT-READ")
+    cs = {s: sum(r["status"] == s for r in cite) for s in statuses}
+    if sum(cs.values()) != len(cite) or len({r["id"] for r in cite}) != len(cite):
+        raise SystemExit("citing-works.tsv: unknown status or duplicate id")
+    keep = [r for r in kw if r["screen"] == "KEEP"]
+    ks = {s: sum(r["status"] == s for r in keep) for s in statuses}
+    if (sum(ks.values()) != len(keep) or len({r["id"] for r in kw}) != len(kw)
+            or any(r["screen"] not in ("KEEP", "OFF-TOPIC") for r in kw)):
+        raise SystemExit("keyword-hits.tsv: unknown status or screen value, or duplicate id")
+    if cs["INSTANCE"] != 0:
+        fail("no citing work meets the criterion")
+    inst = [r for r in keep if r["status"] == "INSTANCE"]
+    if [r["doi"] for r in inst] != [SYCHEV_DOI]:
+        fail("exactly one keyword result meets the criterion, and it is the work cited (Sychev 2022)")
+    put("lit/cite/n", len(cite))
+    put("lit/cite/read", len(cite) - cs["NOT-READ"])
+    put("lit/cite/near", cs["NEAR"])
+    put("lit/cite/notread", cs["NOT-READ"])
+    put("lit/kw/n", len(kw))
+    put("lit/kw/keep", len(keep))
+    put("lit/kw/offtopic", len(kw) - len(keep))
+    put("lit/kw/read", len(keep) - ks["NOT-READ"])
+    put("lit/kw/near", ks["NEAR"])
+    put("lit/kw/notread", ks["NOT-READ"])
 
 
 def build(m: dict) -> list[tuple[str, str]]:
@@ -231,6 +271,7 @@ def build(m: dict) -> list[tuple[str, str]]:
     claims(m, put)
     post_results(m, put, unit_results)
     external_examples(put)
+    literature(put)
 
     keys = [k for k, _ in out]
     if len(keys) != len(set(keys)):
@@ -708,6 +749,27 @@ def selftest(m: dict) -> int:
                 "can remove the table+text difference")
     expect_stop("no post_review section",
                 lambda mm: mm.pop("post_review"), "no post_review section")
+    print("Literature search (supplement tables)")
+    cite0, kw0 = read_tsv(LIT / "citing-works.tsv"), read_tsv(LIT / "keyword-hits.tsv")
+
+    def lit_case(name, cite, kw, reason):
+        try:
+            literature(lambda k, v: None, cite, kw)
+            print(f"  [FAIL] {name} -- not stopped")
+            failures.append(name)
+        except SystemExit as e:
+            ok = reason in str(e)
+            print(f"  [{'PASS' if ok else 'FAIL'}] {name} -- stopped: {e}")
+            if not ok:
+                failures.append(name)
+
+    lit_case("a citing work marked INSTANCE",
+             [dict(cite0[0], status="INSTANCE")] + cite0[1:], kw0, "no citing work meets")
+    lit_case("the keyword instance downgraded to NEAR",
+             cite0, [dict(r, status="NEAR") if r["status"] == "INSTANCE" else r for r in kw0], "exactly one")
+    lit_case("a second keyword instance",
+             cite0, [dict(r, status="INSTANCE") if r["status"] == "NEAR" else r for r in kw0], "exactly one")
+    lit_case("an unknown status", [dict(cite0[0], status="MAYBE")] + cite0[1:], kw0, "unknown status")
     print("Counts quoted from other papers")
     for name, src, reason in (
             ("Hellas et al. with most submissions passing",

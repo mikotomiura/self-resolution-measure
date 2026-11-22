@@ -121,7 +121,7 @@ def selftest() -> int:
         "AI section not last": ("declarations.tex", base["declarations.tex"] + "\n\\section*{Acknowledgements}\nNone.\n"),
         "section before references": ("main-jss.tex", base["main-jss.tex"].replace("\\input{declarations}", "\\input{declarations}\n\\section*{Extra}")),
         "forbidden wording": ("body.tex", base["body.tex"] + "\nThis reproduces every number in this paper.\n"),
-        "old sign phrase": ("abstract.tex", base["abstract.tex"].replace("raised the measure by only", "changed the measure by only")),
+        "old sign phrase": ("abstract.tex", base["abstract.tex"].replace("\\Ro{} exceeded \\Rz{} by only", "\\Ro{} changed the measure by only")),
     }
     failures = []
     for name, (fname, text) in mutations.items():
