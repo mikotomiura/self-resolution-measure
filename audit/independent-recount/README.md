@@ -17,7 +17,7 @@ python -I audit/independent-recount/recount.py raw/rowData.json > audit/independ
   - the units and unresolved, unconsulted units per developer;
   - the committed/fresh split, and the 2×2 table within each;
   - the median durations per cell. The analysis sums the block durations of a merged episode, which is the script's "sum" column.
-- **Differ:** how many DF3 episodes are the last debugging episode of their session. The script finds 3, of which 1 is unconsulted; the analysis finds 4, of which 2 are unconsulted. The script orders blocks as they appear in the file, while the analysis orders them by start time. In one session (Video8) the file order is not chronological, and the DF3 episode that starts last appears before another block in the file. The analysis's ordering by time is the one the manuscript describes.
+- **Differ:** how many DF3 episodes are the last debugging episode of their session. The script finds 3, of which 1 is unconsulted; the analysis finds 4, of which 2 are unconsulted. The script orders blocks as they appear in the file, while the analysis orders them by start time. In one session (Video8) the file order is not chronological, and the DF3 episode that starts last appears before another block in the file. The paragraphs given to the instance did not say how blocks are ordered; the manuscript now states (Sect. 4.1) that the analysis orders them by start time.
 
 The script is not run by `run.sh` and is not an input to any result.
 

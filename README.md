@@ -19,18 +19,20 @@ Replication package for the manuscript by Mikoto Miura
 
 Observational studies of debugging report how often developers consult documentation, the web or other people. The complement, debugging without consultation, is easily read as problems resolved without help. That reading requires every unit without consultation to end in a fix. In the two public, human-coded datasets of professional debugging reanalysed here, however, a unit also ends when the developer stops, and in one of them when observation ends.
 
-This repository defines an **outcome-agnostic** measure, an **outcome-requiring** measure and a **resolution-conditional** measure, decomposes their differences exactly, and estimates them under several operational definitions of consultation and resolution. All analysis results reported in the manuscript are produced by the code in this repository.
+This repository defines an **unconsulted share** U, an **unaided-resolution share** A and an **unaided-resolution rate among resolved units** A|R, decomposes their differences exactly, and estimates them under several operational definitions of consultation and resolution. All analysis results reported in the manuscript are produced by the code in this repository.
 
 ## The measures
 
-| Measure | Definition |
-|---|---|
-| R0 | units that ended with no consultation of external resources / all units |
-| R0′ | resolved units with no consultation / all units |
-| R1 | resolved units with no consultation / resolved units |
-| numerator effect | R0 − R0′ = units that ended **unresolved and without consultation** / all units |
-| denominator-only effect | R0′ − R1 (same numerator; denominator all → resolved) |
-| conditioning effect | R0 − R1 = numerator effect + denominator-only effect |
+| Measure (manuscript) | Key in `metrics.json` | Definition |
+|---|---|---|
+| U, unconsulted share | `R0` | units that ended with no consultation of external resources / all units |
+| A, unaided-resolution share | `R0_prime` | resolved units with no consultation / all units |
+| A\|R, unaided-resolution rate among resolved units | `R1` | resolved units with no consultation / resolved units |
+| unresolved-unconsulted share | `numerator_effect` | U − A = units that ended **unresolved and without consultation** / all units |
+| denominator difference | `denominator_only_effect` | A − A\|R (same numerator; denominator all → resolved) |
+| conditioning difference | `conditioning_effect` | U − A\|R = unresolved-unconsulted share + denominator difference |
+
+The keys in `metrics.json` keep the names of the first version so that the frozen results stay byte-identical.
 
 Units are debugging episodes in D1 and debugging tasks in D2.
 

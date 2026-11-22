@@ -137,6 +137,27 @@ def literature(put, cite: list[dict] | None = None, kw: list[dict] | None = None
     put("lit/kw/notread", ks["NOT-READ"])
 
 
+DERIVED = ROOT / "results" / "d1_episodes.csv"
+DERIVED_RESOLVED = {"DF1": {"DF1"}, "DF1+DF2": {"DF1", "DF2"}}
+
+
+def derived_table(m: dict, rows: list[dict] | None = None) -> None:
+    """The Data availability statement says that the D1 2x2 tables can be recomputed by counting
+    the rows of the derived table (2026-11-22). Count them and compare with metrics.json."""
+    if rows is None:
+        with DERIVED.open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+    for cell, r in m["d1"]["results"].items():
+        mode, res = cell.split("|")
+        col, resolved = f"consulted_{mode}", DERIVED_RESOLVED[res]
+        got = {"n": len(rows),
+               "resolved": sum(x["end_code"] in resolved for x in rows),
+               "no_consult": sum(x[col] == "0" for x in rows),
+               "resolved_no_consult": sum(x["end_code"] in resolved and x[col] == "0" for x in rows)}
+        if got != r["counts"]:
+            fail(f"the derived D1 table gives the 2x2 table of {cell}: {got} != {r['counts']}")
+
+
 def build(m: dict) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
 
@@ -280,6 +301,7 @@ def build(m: dict) -> list[tuple[str, str]]:
     post_results(m, put, unit_results)
     external_examples(put)
     literature(put)
+    derived_table(m)
 
     keys = [k for k, _ in out]
     if len(keys) != len(set(keys)):
@@ -814,6 +836,28 @@ def selftest(m: dict) -> int:
             failures.append(name)
         except SystemExit as e:
             ok = reason in str(e)
+            print(f"  [{'PASS' if ok else 'FAIL'}] {name} -- stopped: {e}")
+            if not ok:
+                failures.append(name)
+
+    print("Revision statements (2026-11-22)")
+    expect_stop("D2 table-only count no longer twice the table+text count",
+                lambda mm: (res(mm, "d2", "table5").__setitem__("unresolved_no_consult", 3),
+                            res(mm, "d2", "table5")["counts"].__setitem__("no_consult", 12)),
+                "halves the D2 numerator effect")
+    with DERIVED.open(encoding="utf-8", newline="") as f:
+        rows0 = list(csv.DictReader(f))
+    flip = next(i for i, x in enumerate(rows0) if x["end_code"] == "DF3" and x["consulted_strict"] == "0")
+    for name, rows in (
+            ("derived table with one unresolved episode recoded as DF1",
+             [dict(x, end_code="DF1") if i == flip else x for i, x in enumerate(rows0)]),
+            ("derived table with one episode missing", rows0[1:])):
+        try:
+            derived_table(m, rows)
+            print(f"  [FAIL] {name} -- not stopped")
+            failures.append(name)
+        except SystemExit as e:
+            ok = "derived D1 table" in str(e)
             print(f"  [{'PASS' if ok else 'FAIL'}] {name} -- stopped: {e}")
             if not ok:
                 failures.append(name)
