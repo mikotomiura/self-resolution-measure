@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import csv
 import json
+import statistics
 import re
 import sys
 from pathlib import Path
@@ -314,11 +315,18 @@ def post_results(m: dict, put, unit_results) -> None:
             put(pre + "/K", cl["K"])
             put(pre + "/perdev", ", ".join(f"{b}/{a}" for a, b in cl["units_and_numerator_units_per_cluster"]))
             put(pre + "/maxdev", pct(cl["max_share_of_numerator_units_in_one_cluster"]))
+            sizes = sorted(a for a, _ in cl["units_and_numerator_units_per_cluster"])
+            put(pre + "/sizemed", f"{statistics.median(sizes):g}")
+            put(pre + "/sizemax", sizes[-1])
             for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("numerator_effect", "ne")):
                 cb = d1p["cr2_bm"][cell][mk]
                 put(f"{pre}/cr/{short}/lo", pct(cb["interval"][0]))
                 put(f"{pre}/cr/{short}/hi", pct(cb["interval"][1]))
                 put(f"{pre}/cr/{short}/df", f"{number(cb['df']):.1f}")
+                cj = d1p["cv3"][cell][mk]
+                put(f"{pre}/cv/{short}/lo", pct(cj["interval"][0]))
+                put(f"{pre}/cv/{short}/hi", pct(cj["interval"][1]))
+                put(f"{pre}/cv/{short}/df", cj["df"])
             tw = d1p["time_weighted"][cell]
             for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("R1", "R1"), ("numerator_effect", "ne")):
                 put(f"{pre}/tw/{short}", pct(tw[mk]))
@@ -350,11 +358,18 @@ def post_results(m: dict, put, unit_results) -> None:
         cl = d2p["clusters"][mode]
         put(f"post/d2/{mkey}/k", cl["k"])
         put(f"post/d2/{mkey}/K", cl["K"])
+        sizes = sorted(a for a, _ in cl["units_and_numerator_units_per_cluster"])
+        put(f"post/d2/{mkey}/sizemed", f"{statistics.median(sizes):g}")
+        put(f"post/d2/{mkey}/sizemax", sizes[-1])
         for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("numerator_effect", "ne")):
             cb = d2p["cr2_bm"][mode][mk]
             put(f"post/d2/{mkey}/cr/{short}/lo", pct(cb["interval"][0]))
             put(f"post/d2/{mkey}/cr/{short}/hi", pct(cb["interval"][1]))
             put(f"post/d2/{mkey}/cr/{short}/df", f"{number(cb['df']):.1f}")
+            cj = d2p["cv3"][mode][mk]
+            put(f"post/d2/{mkey}/cv/{short}/lo", pct(cj["interval"][0]))
+            put(f"post/d2/{mkey}/cv/{short}/hi", pct(cj["interval"][1]))
+            put(f"post/d2/{mkey}/cv/{short}/df", cj["df"])
         tw = d2p["time_weighted"][mode]
         for mk, short in (("R0", "R0"), ("R0_prime", "R0p"), ("R1", "R1"), ("numerator_effect", "ne")):
             put(f"post/d2/{mkey}/tw/{short}", pct(tw[mk]))
@@ -394,6 +409,10 @@ def post_claims(m: dict) -> None:
                == d2p["censoring"]["no_unresolved_in_study_period"][mode]["counts"]["resolved"]
                for mode in D2_MODES):
         fail("removing all four D2 study-period endings leaves no unresolved task and a difference of 0")
+    if not shown(d1p["cv3"]["strict|DF1"]["numerator_effect"]["interval"][0]) > 0:
+        fail("the D1 CV3 interval lies above 0")
+    if not all(shown(d2p["cv3"][mode]["numerator_effect"]["interval"][0]) < 0 for mode in D2_MODES):
+        fail("both D2 CV3 intervals reach below 0")
     lodo = d1p["lodo"]
     if not all(shown(lo["numerator_effect_min"]) > 0 for lo in lodo.values()):
         fail("leaving out any one D1 developer leaves the difference positive")
@@ -721,6 +740,12 @@ def selftest(m: dict) -> int:
     expect_stop("counting DF3 as resolved does not lower the difference",
                 setp(["post_review", "d1", "recount", "DF3_as_resolved", "strict|DF1", "point", "numerator_effect"],
                      0.2), "lowers the D1 difference")
+    expect_stop("a D1 CV3 interval reaching below 0",
+                setp(["post_review", "d1", "cv3", "strict|DF1", "numerator_effect", "interval"], [-0.01, 0.2]),
+                "CV3 interval lies above 0")
+    expect_stop("a D2 CV3 interval above 0",
+                setp(["post_review", "d2", "cv3", "table5_plus_text", "numerator_effect", "interval"], [0.01, 0.2]),
+                "D2 CV3 intervals reach below 0")
     expect_stop("a D2 CR2 interval above 0",
                 setp(["post_review", "d2", "cr2_bm", "table5", "numerator_effect", "interval"], [0.01, 0.3]),
                 "reach below 0")

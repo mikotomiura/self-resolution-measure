@@ -105,7 +105,7 @@ def _codes(labels: list[str]) -> set[int]:
 def d1_post(cfg: dict, seed: str, episodes: list[dict], resolved_sets: dict) -> dict:
     spec = cfg["post_review_additions"]["d1"]
     boot = cfg["bootstrap"]
-    out: dict = {"censoring": {}, "recount": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {},
+    out: dict = {"censoring": {}, "recount": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {}, "cv3": {},
                  "lodo": {}}
     for mode in d1.CONSULT_MODES:
         for rlabel, rcodes in resolved_sets.items():
@@ -124,6 +124,7 @@ def d1_post(cfg: dict, seed: str, episodes: list[dict], resolved_sets: dict) -> 
             out["clusters"][cell] = _cluster_profile(units)
             out["lodo"][cell] = _lodo(units)
             out["cr2_bm"][cell] = cr2_bm(units, boot["level"])
+            out["cv3"][cell] = cv3(units, boot["level"])
             out["time_weighted"][cell] = _weighted(
                 [(u, d1.episode_seconds(e)) for u, e in zip(units, episodes)])
 
@@ -148,7 +149,7 @@ def d1_post(cfg: dict, seed: str, episodes: list[dict], resolved_sets: dict) -> 
 def d2_post(cfg: dict, seed: str, rows: list[dict], text_ids: set[str]) -> dict:
     spec = cfg["post_review_additions"]["d2"]
     boot = cfg["bootstrap"]
-    out: dict = {"censoring": {}, "text_drop": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {},
+    out: dict = {"censoring": {}, "text_drop": {}, "clusters": {}, "time_weighted": {}, "cr2_bm": {}, "cv3": {},
                  "lodo": {}}
     # no_study_period_end: P4TA only (the first post-review version, Deviations 8).
     # no_unresolved_in_study_period: all four tasks that the source lists as not resolved
@@ -166,6 +167,7 @@ def d2_post(cfg: dict, seed: str, rows: list[dict], text_ids: set[str]) -> dict:
         out["clusters"][mode] = _cluster_profile(units)
         out["lodo"][mode] = _lodo(units)
         out["cr2_bm"][mode] = cr2_bm(units, boot["level"])
+        out["cv3"][mode] = cv3(units, boot["level"])
         out["time_weighted"][mode] = _weighted(
             [(u, float(r["task_time_min"])) for u, r in zip(units, rows)])
     # A task that the paper marks resolved although the defect turned out to be fixed already
@@ -269,6 +271,41 @@ def cr2_bm_mean(values: list[float], clusters: list[str], level: float = 0.95) -
     crit = t_quantile(1.0 - (1.0 - level) / 2.0, df)
     return {"estimate": mean, "se": se, "df": df, "t_critical": crit,
             "interval": [mean - crit * se, mean + crit * se]}
+
+
+def cv3_mean(values: list[float], clusters: list[str], level: float = 0.95) -> dict:
+    """CV3 (cluster jackknife) interval for a mean, with t(G - 1) critical values.
+
+    V = (G - 1) / G * sum_g (m_(g) - m)^2, where m_(g) is the mean with cluster g removed
+    (MacKinnon, Nielsen and Webb 2023, eq. 18). With clusters of size 1 this is s^2 / N.
+    """
+    n = len(values)
+    mean = sum(values) / n
+    keys = sorted(set(clusters))
+    g_n = len(keys)
+    if g_n < 2:
+        return {"estimate": mean, "se": float("nan"), "df": float("nan"), "interval": [float("nan")] * 2}
+    loo = []
+    for g in keys:
+        kept = [v for v, c in zip(values, clusters) if c != g]
+        loo.append(sum(kept) / len(kept))
+    var = (g_n - 1) / g_n * sum((x - mean) ** 2 for x in loo)
+    se = math.sqrt(var)
+    df = g_n - 1
+    crit = t_quantile(1.0 - (1.0 - level) / 2.0, df)
+    return {"estimate": mean, "se": se, "df": df, "t_critical": crit,
+            "interval": [mean - crit * se, mean + crit * se]}
+
+
+def cv3(units: list[Unit], level: float = 0.95) -> dict:
+    """Supplementary CV3 intervals for the three measures that are means over all units."""
+    cl = [u.cluster for u in units]
+    ind = {
+        "R0": [float(not u.consulted) for u in units],
+        "R0_prime": [float(u.resolved and not u.consulted) for u in units],
+        "numerator_effect": [float((not u.resolved) and not u.consulted) for u in units],
+    }
+    return {k: cv3_mean(v, cl, level) for k, v in ind.items()}
 
 
 def cr2_bm(units: list[Unit], level: float = 0.95) -> dict:

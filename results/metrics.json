@@ -3418,6 +3418,264 @@
           }
         }
       },
+      "cv3": {
+        "ot2u|DF1": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.685393,
+            "interval": [
+              0.554585,
+              0.816201
+            ],
+            "se": 0.058707,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.595506,
+            "interval": [
+              0.486776,
+              0.704236
+            ],
+            "se": 0.048799,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.089888,
+            "interval": [
+              0.03953,
+              0.140245
+            ],
+            "se": 0.022601,
+            "t_critical": 2.228139
+          }
+        },
+        "ot2u|DF1+DF2": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.685393,
+            "interval": [
+              0.554585,
+              0.816201
+            ],
+            "se": 0.058707,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.606742,
+            "interval": [
+              0.497819,
+              0.715664
+            ],
+            "se": 0.048885,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.078652,
+            "interval": [
+              0.028305,
+              0.128998
+            ],
+            "se": 0.022596,
+            "t_critical": 2.228139
+          }
+        },
+        "ot2|DF1": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.696629,
+            "interval": [
+              0.566829,
+              0.82643
+            ],
+            "se": 0.058255,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.606742,
+            "interval": [
+              0.493899,
+              0.719584
+            ],
+            "se": 0.050644,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.089888,
+            "interval": [
+              0.03953,
+              0.140245
+            ],
+            "se": 0.022601,
+            "t_critical": 2.228139
+          }
+        },
+        "ot2|DF1+DF2": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.696629,
+            "interval": [
+              0.566829,
+              0.82643
+            ],
+            "se": 0.058255,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.617978,
+            "interval": [
+              0.50499,
+              0.730965
+            ],
+            "se": 0.050709,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.078652,
+            "interval": [
+              0.028305,
+              0.128998
+            ],
+            "se": 0.022596,
+            "t_critical": 2.228139
+          }
+        },
+        "strict|DF1": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.786517,
+            "interval": [
+              0.684307,
+              0.888726
+            ],
+            "se": 0.045872,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.674157,
+            "interval": [
+              0.556285,
+              0.79203
+            ],
+            "se": 0.052902,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.11236,
+            "interval": [
+              0.062414,
+              0.162305
+            ],
+            "se": 0.022416,
+            "t_critical": 2.228139
+          }
+        },
+        "strict|DF1+DF2": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.786517,
+            "interval": [
+              0.684307,
+              0.888726
+            ],
+            "se": 0.045872,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.685393,
+            "interval": [
+              0.568465,
+              0.802321
+            ],
+            "se": 0.052478,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.101124,
+            "interval": [
+              0.050268,
+              0.151979
+            ],
+            "se": 0.022824,
+            "t_critical": 2.228139
+          }
+        },
+        "u|DF1": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.775281,
+            "interval": [
+              0.667473,
+              0.883089
+            ],
+            "se": 0.048385,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.662921,
+            "interval": [
+              0.546039,
+              0.779804
+            ],
+            "se": 0.052458,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.11236,
+            "interval": [
+              0.062414,
+              0.162305
+            ],
+            "se": 0.022416,
+            "t_critical": 2.228139
+          }
+        },
+        "u|DF1+DF2": {
+          "R0": {
+            "df": 10,
+            "estimate": 0.775281,
+            "interval": [
+              0.667473,
+              0.883089
+            ],
+            "se": 0.048385,
+            "t_critical": 2.228139
+          },
+          "R0_prime": {
+            "df": 10,
+            "estimate": 0.674157,
+            "interval": [
+              0.558187,
+              0.790128
+            ],
+            "se": 0.052048,
+            "t_critical": 2.228139
+          },
+          "numerator_effect": {
+            "df": 10,
+            "estimate": 0.101124,
+            "interval": [
+              0.050268,
+              0.151979
+            ],
+            "se": 0.022824,
+            "t_critical": 2.228139
+          }
+        }
+      },
       "df3_position": {
         "developers_with_df3": 5,
         "df3_episodes": 12,
@@ -5417,6 +5675,72 @@
             ],
             "se": 0.060327,
             "t_critical": 2.262219
+          }
+        }
+      },
+      "cv3": {
+        "table5": {
+          "R0": {
+            "df": 11,
+            "estimate": 0.647059,
+            "interval": [
+              0.370758,
+              0.92336
+            ],
+            "se": 0.125535,
+            "t_critical": 2.200985
+          },
+          "R0_prime": {
+            "df": 11,
+            "estimate": 0.529412,
+            "interval": [
+              0.213772,
+              0.845051
+            ],
+            "se": 0.143408,
+            "t_critical": 2.200985
+          },
+          "numerator_effect": {
+            "df": 11,
+            "estimate": 0.117647,
+            "interval": [
+              -0.068231,
+              0.303525
+            ],
+            "se": 0.084452,
+            "t_critical": 2.200985
+          }
+        },
+        "table5_plus_text": {
+          "R0": {
+            "df": 11,
+            "estimate": 0.529412,
+            "interval": [
+              0.213772,
+              0.845051
+            ],
+            "se": 0.143408,
+            "t_critical": 2.200985
+          },
+          "R0_prime": {
+            "df": 11,
+            "estimate": 0.470588,
+            "interval": [
+              0.137174,
+              0.804002
+            ],
+            "se": 0.151484,
+            "t_critical": 2.200985
+          },
+          "numerator_effect": {
+            "df": 11,
+            "estimate": 0.058824,
+            "interval": [
+              -0.072747,
+              0.190394
+            ],
+            "se": 0.059778,
+            "t_critical": 2.200985
           }
         }
       },

@@ -444,6 +444,16 @@ def selftest(cfg: dict, seed: str, sessions: list) -> int:
     expect("positive: CR2-BM with clusters of size 1 -> df = N - 1 and se = s / sqrt(N)",
            abs(single["df"] - 19) < 1e-9 and abs(single["se"] - math.sqrt(s2 / 20)) < 1e-12,
            f"df={single['df']:.6f}")
+    j1 = post_review.cv3_mean(vals, [f"c{i}" for i in range(20)])
+    expect("positive: CV3 with clusters of size 1 -> se = s / sqrt(N), df = N - 1",
+           abs(j1["se"] - math.sqrt(s2 / 20)) < 1e-12 and j1["df"] == 19, f"se={j1['se']:.6f}")
+    # Hand-computed: values 1,0 (cluster a), 0 (b), 1 (c); leave-one-out means 1/2, 2/3, 1/3;
+    # V = (2/3) * (0 + 1/36 + 1/36) = 1/27.
+    j2 = post_review.cv3_mean([1.0, 0.0, 0.0, 1.0], ["a", "a", "b", "c"])
+    expect("positive: CV3 on a hand-computed example (V = 1/27, df = 2)",
+           abs(j2["se"] ** 2 - 1 / 27) < 1e-12 and j2["df"] == 2, f"V={j2['se'] ** 2:.6f}")
+    expect("broken: CV3 with the clusters relabelled as units differs on that example",
+           abs(post_review.cv3_mean([1.0, 0.0, 0.0, 1.0], ["a", "b", "c", "d"])["se"] ** 2 - 1 / 27) > 1e-6)
     uneven = post_review.cr2_bm_mean(vals, ["a"] * 14 + ["b", "c", "d", "e", "f", "g"])
     expect("positive: one dominant cluster lowers the Bell-McCaffrey df below K - 1",
            uneven["df"] < 6, f"df={uneven['df']:.3f}")

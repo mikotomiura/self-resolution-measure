@@ -99,6 +99,10 @@ def check(files: dict[str, str]) -> list[str]:
         for phrase in FORBIDDEN:
             if phrase.lower() in low:
                 errors.append(f"{name}: forbidden wording {phrase!r}")
+        # A result macro whose backslash was lost prints its key as text (seen once in editing).
+        bare = re.findall(r"(?<![\\A-Za-z])(?:R|CI)\{[a-z0-9/]+", files[name])
+        if bare:
+            errors.append(f"{name}: result macro without backslash: {bare[:3]}")
     return errors
 
 
@@ -121,6 +125,7 @@ def selftest() -> int:
         "AI section not last": ("declarations.tex", base["declarations.tex"] + "\n\\section*{Acknowledgements}\nNone.\n"),
         "section before references": ("main-jss.tex", base["main-jss.tex"].replace("\\input{declarations}", "\\input{declarations}\n\\section*{Extra}")),
         "forbidden wording": ("body.tex", base["body.tex"] + "\nThis reproduces every number in this paper.\n"),
+        "macro without backslash": ("body.tex", base["body.tex"].replace("\\R{d1/developers}", "R{d1/developers}", 1)),
         "old sign phrase": ("abstract.tex", base["abstract.tex"].replace("\\Ro{} exceeded \\Rz{} by only", "\\Ro{} changed the measure by only")),
     }
     failures = []
