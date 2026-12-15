@@ -878,6 +878,14 @@ def selftest(m: dict) -> int:
                             res(mm, "d1", "strict|DF1").__setitem__("unresolved_no_consult", 14),
                             res(mm, "d1", "strict|DF1")["unresolved_no_consult_by_code"].__setitem__("DF3", 12)),
                 "Fig. 1:")
+    # No unresolved unconsulted episode (b = 0): q < A|R and A|R > U still hold, only b > 0 fails.
+    expect_stop("D1 with no unresolved unconsulted episode (Fig. 1 caption)",
+                lambda mm: (res(mm, "d1", "strict|DF1")["counts"].__setitem__("no_consult", 60),
+                            res(mm, "d1", "strict|DF1").__setitem__("unresolved_no_consult", 0),
+                            res(mm, "d1", "strict|DF1").__setitem__(
+                                "unresolved_no_consult_by_code",
+                                {k: 0 for k in res(mm, "d1", "strict|DF1")["unresolved_no_consult_by_code"]})),
+                "Fig. 1:")
     with DERIVED.open(encoding="utf-8", newline="") as f:
         rows0 = list(csv.DictReader(f))
     flip = next(i for i, x in enumerate(rows0) if x["end_code"] == "DF3" and x["consulted_strict"] == "0")

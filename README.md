@@ -74,7 +74,7 @@ Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256s
 
 - The commit history shows that the analysis configuration (`config.json`) was first committed before the analysis code and the results. [NOTES.md](NOTES.md) lists what was known before the freeze (Freeze) and the later changes to the analysis (Deviations).
 - The D2 tables were transcribed twice by separate instances of an LLM-based assistant; the two transcriptions are byte-identical and were checked against totals in the paper and against the PDF by the author ([data/li-coblenz-2026/README.md](data/li-coblenz-2026/README.md)).
-- An archived copy of version `submission-jss-2026-12-16` (the revised manuscript) is on Zenodo: <https://doi.org/10.5281/zenodo.25247257>. The earlier version `submission-2026-09-29` remains at <https://doi.org/10.5281/zenodo.23029603>; <https://doi.org/10.5281/zenodo.23029602> resolves to the latest version.
+- An archived copy of version `submission-jss-2026-12-16b` (the revised manuscript) is on Zenodo: <https://doi.org/10.5281/zenodo.25247257>. The earlier version `submission-2026-09-29` remains at <https://doi.org/10.5281/zenodo.23029603>; <https://doi.org/10.5281/zenodo.23029602> resolves to the latest version.
 - A preprint of the revised manuscript is on Zenodo: <https://doi.org/10.5281/zenodo.25247276>.
 
 ## Repository layout
@@ -103,7 +103,7 @@ If you use this package, please cite the archived copy:
   title     = {Replication package for "When 'no help' is not 'solved': unconsulted shares and unaided resolution in two public debugging datasets"},
   year      = {2026},
   publisher = {Zenodo},
-  version   = {submission-jss-2026-12-16},
+  version   = {submission-jss-2026-12-16b},
   doi       = {10.5281/zenodo.25247257}
 }
 ```
