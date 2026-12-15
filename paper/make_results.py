@@ -504,6 +504,14 @@ def claims(m: dict, put) -> None:
             and abs(p1["conditioning_effect"]) < 0.5 * min(p1["numerator_effect"],
                                                           -p1["denominator_only_effect"])):
         fail("D1 strict, DF1: two opposite differences largely cancel")
+    # Fig. 1 caption (2026-12-16): in D1 (strict, DF1) A|R exceeds U "because q < A|R, although
+    # the dark area is not zero" -- checked from the four counts the figure is drawn from.
+    cf = d1["strict|DF1"]["counts"]
+    a_f, s_f, n_f = cf["resolved_no_consult"], cf["resolved"], cf["n"]
+    b_f = cf["no_consult"] - a_f
+    if not (0 < s_f < n_f and b_f > 0 and b_f / (n_f - s_f) < a_f / s_f
+            and a_f / s_f > cf["no_consult"] / n_f):
+        fail("Fig. 1: D1 strict, DF1 has q < A|R, A|R > U and b > 0")
     # b/(a+b): the unresolved share among unconsulted units (2026-11-21, Deviations 11; a ratio of
     # counts already reported, not a new analysis). Also the DF3 part of b over all N episodes.
     for pre, r in (("d1/strict/DF1", d1["strict|DF1"]), ("d2/table5", d2["table5"]),
@@ -863,6 +871,13 @@ def selftest(m: dict) -> int:
     expect_stop("D1 differences that no longer largely cancel",
                 lambda mm: res(mm, "d1", "strict|DF1")["point"].__setitem__("conditioning_effect", -0.07),
                 "largely cancel")
+    print("Revision statements (2026-12-16)")
+    # Unresolved episodes mostly unconsulted: q = 14/16 > A|R = 60/73, so A|R < U.
+    expect_stop("D1 with q above A|R (Fig. 1 caption)",
+                lambda mm: (res(mm, "d1", "strict|DF1")["counts"].__setitem__("no_consult", 74),
+                            res(mm, "d1", "strict|DF1").__setitem__("unresolved_no_consult", 14),
+                            res(mm, "d1", "strict|DF1")["unresolved_no_consult_by_code"].__setitem__("DF3", 12)),
+                "Fig. 1:")
     with DERIVED.open(encoding="utf-8", newline="") as f:
         rows0 = list(csv.DictReader(f))
     flip = next(i for i, x in enumerate(rows0) if x["end_code"] == "DF3" and x["consulted_strict"] == "0")
