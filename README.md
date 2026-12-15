@@ -6,7 +6,7 @@
 
 Replication package for the manuscript by Mikoto Miura
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23029603.svg)](https://doi.org/10.5281/zenodo.23029603)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25247257.svg)](https://doi.org/10.5281/zenodo.25247257)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
 [![Data and text: CC BY 4.0](https://img.shields.io/badge/data%20and%20text-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA)
 [![Python 3.11+, standard library only](https://img.shields.io/badge/python-3.11%2B%2C%20stdlib%20only-3776AB.svg)](ENV.md)
@@ -74,7 +74,8 @@ Requirements: Python 3.11 or later (standard library only), `bash`, and `sha256s
 
 - The commit history shows that the analysis configuration (`config.json`) was first committed before the analysis code and the results. [NOTES.md](NOTES.md) lists what was known before the freeze (Freeze) and the later changes to the analysis (Deviations).
 - The D2 tables were transcribed twice by separate instances of an LLM-based assistant; the two transcriptions are byte-identical and were checked against totals in the paper and against the PDF by the author ([data/li-coblenz-2026/README.md](data/li-coblenz-2026/README.md)).
-- An archived copy of version `submission-2026-09-29` is on Zenodo: <https://doi.org/10.5281/zenodo.23029603>.
+- An archived copy of version `submission-jss-2026-12-16` (the revised manuscript) is on Zenodo: <https://doi.org/10.5281/zenodo.25247257>. The earlier version `submission-2026-09-29` remains at <https://doi.org/10.5281/zenodo.23029603>; <https://doi.org/10.5281/zenodo.23029602> resolves to the latest version.
+- A preprint of the revised manuscript is on Zenodo: <https://doi.org/10.5281/zenodo.25247276>.
 
 ## Repository layout
 
@@ -99,11 +100,11 @@ If you use this package, please cite the archived copy:
 ```bibtex
 @misc{miura2026selfresolution,
   author    = {Miura, Mikoto},
-  title     = {Replication package for "When 'no help' is not 'solved': outcome-agnostic self-resolution measures in two public debugging datasets"},
+  title     = {Replication package for "When 'no help' is not 'solved': unconsulted shares and unaided resolution in two public debugging datasets"},
   year      = {2026},
   publisher = {Zenodo},
-  version   = {submission-2026-09-29},
-  doi       = {10.5281/zenodo.23029603}
+  version   = {submission-jss-2026-12-16},
+  doi       = {10.5281/zenodo.25247257}
 }
 ```
 
